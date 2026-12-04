@@ -16,6 +16,7 @@ Open http://localhost:4321.
 npm run build      # static site in dist/
 npm run preview    # preview the production build
 npm run check      # Astro + TypeScript diagnostics
+npm run og         # regenerate og.png and apple-touch-icon.png
 ```
 
 ## Content
