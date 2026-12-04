@@ -1,29 +1,49 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
 const projects = defineCollection({
-  loader: glob({ base: './src/content/projects', pattern: '**/*.md' }),
+  loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: z.object({
     title: z.string(),
-    type: z.enum(['Personal', 'Work']),
-    tagline: z.string(),
-    stack: z.array(z.string()),
-    impact: z.string().optional(),
+    summary: z.string(),
+    year: z.number(),
+    role: z.string(),
+    client: z.string(),
+    sector: z.string(),
+    cover: z.string(),
+    coverAlt: z.string(),
+    preview: z
+      .object({
+        src: z.string(),
+        poster: z.string(),
+        alt: z.string(),
+        background: z.string().optional(),
+      })
+      .optional(),
+    gallery: z
+      .array(z.object({ src: z.string(), alt: z.string() }))
+      .default([]),
+    stack: z.array(z.string()).default([]),
+    highlights: z.array(z.string()).default([]),
+    links: z
+      .array(z.object({ label: z.string(), href: z.string() }))
+      .default([]),
+    isNew: z.boolean().default(false),
     order: z.number(),
-    url: z.string().url().optional(),
-    urlLabel: z.string().optional(),
+    draft: z.boolean().default(false),
   }),
 });
 
-const blog = defineCollection({
-  loader: glob({ base: './src/content/blog', pattern: '**/*.md' }),
+const writing = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/writing' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    date: z.string(),
+    pubDate: z.coerce.date(),
     readingTime: z.string(),
-    tags: z.array(z.string()),
+    draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { projects, blog };
+export const collections = { projects, writing };

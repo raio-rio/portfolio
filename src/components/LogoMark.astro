@@ -1,0 +1,44 @@
+---
+interface Props {
+  size?: number;
+  class?: string;
+}
+
+const { size = 18, class: className } = Astro.props;
+const dots = [
+  [3.2, 3.2],
+  [10, 3.2],
+  [16.8, 3.2],
+  [3.2, 10],
+  [16.8, 10],
+  [3.2, 16.8],
+  [10, 16.8],
+  [16.8, 16.8],
+];
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 20 20"
+  fill="none"
+  aria-hidden="true"
+  focusable="false"
+  class={className}
+>
+  {dots.map(([cx, cy], index) => (
+    <circle
+      cx={cx}
+      cy={cy}
+      r="1.7"
+      fill={
+        index === 1
+          ? 'var(--orange)'
+          : index === 6
+            ? 'var(--green)'
+            : 'currentColor'
+      }
+    />
+  ))}
+  <circle cx="10" cy="10" r="1.7" fill="var(--accent)" />
+</svg>

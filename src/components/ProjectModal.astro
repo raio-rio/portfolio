@@ -1,0 +1,714 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+const { data } = project;
+
+type MediaItem =
+  | {
+      kind: 'video';
+      src: string;
+      poster: string;
+      alt: string;
+      background?: string;
+    }
+  | { kind: 'image'; src: string; alt: string };
+
+const media: MediaItem[] = [
+  ...(data.preview ? [{ kind: 'video' as const, ...data.preview }] : []),
+  { kind: 'image', src: data.cover, alt: data.coverAlt },
+  ...data.gallery.map((image) => ({ kind: 'image' as const, ...image })),
+];
+
+const dialogId = `project-modal-${project.id}`;
+const titleId = `${dialogId}-title`;
+const summaryId = `${dialogId}-summary`;
+---
+
+<dialog
+  id={dialogId}
+  class="project-modal"
+  data-project-modal
+  aria-labelledby={titleId}
+  aria-describedby={summaryId}
+>
+  <button
+    class="project-modal-close"
+    type="button"
+    data-modal-close
+    aria-label="Close project details"
+  >
+    <Icon name="close" size={16} />
+  </button>
+
+  <div class="project-modal-panel">
+    <div class="project-modal-gallery">
+      <div class="project-modal-stage" data-gallery-stage>
+        <div
+          class="project-modal-track"
+          data-gallery-track
+          style={`width: ${media.length * 100}%;`}
+        >
+          {media.map((item, index) => (
+            <div
+              class:list={[
+                'project-modal-slide',
+                item.kind === 'video' && 'is-video',
+              ]}
+              data-gallery-slide
+              style={`flex: 0 0 ${100 / media.length}%;${
+                item.kind === 'video' && item.background
+                  ? ` --video-bg: ${item.background};`
+                  : ''
+              }`}
+            >
+              {item.kind === 'video' ? (
+                <>
+                  <video
+                    class="project-modal-video"
+                    data-gallery-video
+                    data-src={item.src}
+                    data-poster={item.poster}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    aria-label={item.alt}
+                    draggable="false"
+                  />
+                  <button
+                    class="project-modal-video-toggle is-paused"
+                    type="button"
+                    data-video-toggle
+                    aria-label="Play preview"
+                  >
+                    <svg
+                      class="icon-pause"
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="3.5"
+                        y="2.75"
+                        width="2.75"
+                        height="10.5"
+                        rx="0.7"
+                        fill="currentColor"
+                      />
+                      <rect
+                        x="9.75"
+                        y="2.75"
+                        width="2.75"
+                        height="10.5"
+                        rx="0.7"
+                        fill="currentColor"
+                      />
+                    </svg>
+                    <svg
+                      class="icon-play"
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 3.25 12.25 8 5 12.75Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </>
+              ) : (
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable="false"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {media.length > 1 && (
+        <div class="project-modal-thumbs">
+          {media.map((item, index) => (
+            <button
+              type="button"
+              class:list={[
+                'project-modal-thumb',
+                index === 0 && 'is-active',
+              ]}
+              data-gallery-thumb
+              aria-label={`Show ${item.kind === 'video' ? 'video' : 'image'} ${index + 1} of ${media.length}: ${item.alt}`}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+            >
+              <img
+                src={item.kind === 'video' ? item.poster : item.src}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              {item.kind === 'video' && (
+                <span class="project-modal-thumb-play" aria-hidden="true" />
+              )}
+            </button>
+          ))}
+          <span class="project-modal-counter" data-gallery-counter>
+            1 / {media.length}
+          </span>
+        </div>
+      )}
+    </div>
+
+    <div class="project-modal-body">
+      <h2 id={titleId} class="project-modal-title">{data.title}</h2>
+      <p id={summaryId} class="project-modal-summary">{data.summary}</p>
+
+      <div class="project-modal-facts">
+        <div>
+          <span>Role</span>
+          <strong>{data.role}</strong>
+        </div>
+      </div>
+
+      {data.stack.length > 0 && (
+        <div class="project-modal-stack">
+          <span class="project-modal-label">Stack</span>
+          <ul>
+            {data.stack.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data.highlights.length > 0 && (
+        <ul class="project-modal-highlights">
+          {data.highlights.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      )}
+
+      {data.links.length > 0 && (
+        <div class="project-modal-actions">
+          {data.links.map((link) => (
+            <a
+              class="project-modal-link"
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {link.label}
+              <Icon name="arrow-up-right" size={14} />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+</dialog>
+
+<style>
+  :global(html.modal-open),
+  :global(html.modal-open body) {
+    overflow: hidden;
+  }
+
+  .project-modal {
+    width: min(1040px, calc(100vw - 40px));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    border: 0;
+    padding: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+    overflow: visible;
+  }
+
+  .project-modal::backdrop {
+    background: rgba(20, 20, 20, 0.44);
+    backdrop-filter: blur(4px);
+  }
+
+  @keyframes project-modal-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes project-modal-backdrop-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .project-modal[open] {
+    animation: project-modal-enter 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .project-modal[open]::backdrop {
+    animation: project-modal-backdrop-enter 0.25s ease-out;
+  }
+
+  @keyframes project-modal-exit {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+
+  @keyframes project-modal-backdrop-exit {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  .project-modal[open].is-closing {
+    animation: project-modal-exit 0.24s ease-in forwards;
+  }
+
+  .project-modal[open].is-closing::backdrop {
+    animation: project-modal-backdrop-exit 0.2s ease-in forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-modal[open],
+    .project-modal[open]::backdrop,
+    .project-modal[open].is-closing,
+    .project-modal[open].is-closing::backdrop {
+      animation: none;
+    }
+  }
+
+  .project-modal-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    max-height: min(90vh, 760px);
+    overflow: auto;
+    border-radius: 12px;
+    background: var(--page-bg);
+    box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.5);
+    overscroll-behavior: contain;
+  }
+
+  .project-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    display: flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--page-bg);
+    color: var(--ink-2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .project-modal-close:hover {
+    border-color: rgba(0, 111, 215, 0.22);
+    background: var(--accent-wash);
+    color: var(--accent-strong);
+  }
+
+  .project-modal-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .project-modal-gallery {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--surface);
+  }
+
+  .project-modal-stage {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--page-bg);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .project-modal-stage:active {
+    cursor: grabbing;
+  }
+
+  .project-modal-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .project-modal-track.is-dragging {
+    transition: none;
+  }
+
+  .project-modal-slide {
+    position: relative;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .project-modal-slide.is-video {
+    background: var(--video-bg, #131313);
+  }
+
+  .project-modal-slide img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  .project-modal-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  .project-modal-video-toggle {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 2;
+    display: flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(20, 20, 20, 0.68);
+    color: #fff;
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.25),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  .project-modal-video-toggle:hover {
+    background: rgba(20, 20, 20, 0.85);
+    transform: scale(1.04);
+  }
+
+  .project-modal-video-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .project-modal-video-toggle svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .project-modal-video-toggle .icon-play {
+    display: none;
+  }
+
+  .project-modal-video-toggle.is-paused .icon-pause {
+    display: none;
+  }
+
+  .project-modal-video-toggle.is-paused .icon-play {
+    display: block;
+  }
+
+  .project-modal-thumbs {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .project-modal-thumb {
+    position: relative;
+    width: 62px;
+    height: 44px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--page-bg);
+    padding: 0;
+    opacity: 0.58;
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition:
+      opacity 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .project-modal-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .project-modal-thumb-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.58);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .project-modal-thumb-play::after {
+    content: '';
+    width: 0;
+    height: 0;
+    margin-left: 2px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 6px solid #fff;
+  }
+
+  .project-modal-thumb:hover {
+    opacity: 0.85;
+  }
+
+  .project-modal-thumb.is-active {
+    opacity: 1;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .project-modal-thumb:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .project-modal-counter {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .project-modal-body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+    padding: 30px 30px 28px;
+  }
+
+  .project-modal-title {
+    margin-top: -2px;
+    font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .project-modal-summary {
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    letter-spacing: -0.012em;
+  }
+
+  .project-modal-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  .project-modal-facts div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .project-modal-facts span {
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .project-modal-facts strong {
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .project-modal-label {
+    color: var(--ink-3);
+    font-size: 0.75rem;
+  }
+
+  .project-modal-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .project-modal-stack ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .project-modal-stack li {
+    border-radius: 4px;
+    background: var(--surface);
+    padding: 4px 7px;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .project-modal-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  .project-modal-highlights li {
+    position: relative;
+    padding-left: 14px;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+
+  .project-modal-highlights li::before {
+    content: '';
+    position: absolute;
+    top: 0.62em;
+    left: 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .project-modal-highlights li:nth-child(3n + 2)::before {
+    background: var(--orange);
+  }
+
+  .project-modal-highlights li:nth-child(3n)::before {
+    background: var(--green);
+  }
+
+  .project-modal-actions {
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  .project-modal-link {
+    display: inline-flex;
+    height: 36px;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    background: var(--ink);
+    padding-inline: 12px;
+    color: var(--page-bg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition: background-color 0.15s ease;
+  }
+
+  :global(.project-modal-link svg) {
+    color: var(--peach-2);
+  }
+
+  .project-modal-link:hover {
+    background: #2a2a2a;
+  }
+
+  @media (max-width: 767px) {
+    .project-modal {
+      width: calc(100vw - 24px);
+    }
+
+    .project-modal-panel {
+      grid-template-columns: 1fr;
+      max-height: calc(100dvh - 24px);
+    }
+
+    .project-modal-gallery {
+      padding: 10px;
+    }
+
+    .project-modal-stage {
+      min-height: 0;
+      aspect-ratio: 16 / 10;
+    }
+
+    .project-modal-body {
+      gap: 11px;
+      padding: 18px 18px;
+    }
+
+    .project-modal-close {
+      top: 10px;
+      right: 10px;
+    }
+  }
+</style>

@@ -1,0 +1,127 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  posts: CollectionEntry<'writing'>[];
+}
+
+const { posts } = Astro.props;
+const longDate = new Intl.DateTimeFormat('en', {
+  month: 'long',
+  year: 'numeric',
+});
+const shortDate = new Intl.DateTimeFormat('en', {
+  month: 'short',
+  year: 'numeric',
+});
+---
+
+<ul class="writing-list">
+  {posts.map((post) => (
+    <li class="writing-item reveal">
+      <a class="writing-link" href={`/writing/${post.id}`}>
+        <span class="writing-main">
+          <span class="writing-title-row">
+            <span class="writing-title">{post.data.title}</span>
+          </span>
+          <span class="writing-desc">{post.data.description}</span>
+        </span>
+        <span class="writing-date">
+          <span class="date-long">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {longDate.format(post.data.pubDate)}
+            </time>
+          </span>
+          <span class="date-short">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {shortDate.format(post.data.pubDate)}
+            </time>
+          </span>
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .writing-list {
+    margin-top: 0.75rem;
+  }
+
+  .writing-link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--line);
+    padding-block: 1rem;
+  }
+
+  .writing-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .writing-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .writing-title-row {
+    position: relative;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    transition: color 0.2s ease;
+  }
+
+  .writing-link:hover .writing-title-row,
+  .writing-link:focus-visible .writing-title-row {
+    color: var(--accent-strong);
+  }
+
+  .writing-desc {
+    display: block;
+    max-width: 35rem;
+    padding-top: 4px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+
+  .writing-date {
+    flex-shrink: 0;
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    transition: color 0.15s ease;
+  }
+
+  .writing-link:hover .writing-date {
+    color: var(--ink-2);
+  }
+
+  .date-short {
+    display: inline;
+  }
+
+  .date-long {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .date-short {
+      display: none;
+    }
+
+    .date-long {
+      display: inline;
+    }
+  }
+</style>

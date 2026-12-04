@@ -1,0 +1,145 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div class="cursor-label" data-cursor-label aria-hidden="true">
+  <span class="cursor-dot"></span>
+  <span class="cursor-eye">
+    <Icon name="eye" size={18} />
+  </span>
+</div>
+
+<script>
+  const label = document.querySelector<HTMLElement>('[data-cursor-label]');
+  const canHover = window.matchMedia(
+    '(hover: hover) and (pointer: fine)',
+  ).matches;
+
+  if (label && canHover) {
+    let visible = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    const show = (x: number, y: number) => {
+      label.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+      if (!visible) {
+        visible = true;
+        label.classList.add('is-visible');
+      }
+    };
+
+    const syncProjectState = (x: number, y: number) => {
+      const target = document.elementFromPoint(x, y);
+      const overProject =
+        target instanceof Element && Boolean(target.closest('[data-cursor]'));
+
+      label.classList.toggle('is-eye', overProject);
+    };
+
+    const hide = () => {
+      visible = false;
+      label.classList.remove('is-visible', 'is-eye');
+    };
+
+    document.addEventListener('pointermove', (event) => {
+      lastX = event.clientX;
+      lastY = event.clientY;
+      show(lastX, lastY);
+      syncProjectState(lastX, lastY);
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => syncProjectState(lastX, lastY),
+      { passive: true },
+    );
+
+    document.addEventListener('pointerleave', hide);
+    window.addEventListener('blur', hide);
+  }
+</script>
+
+<style is:global>
+  @media (hover: hover) and (pointer: fine) {
+    html.js,
+    html.js * {
+      cursor: none !important;
+    }
+
+    html.js dialog,
+    html.js dialog * {
+      cursor: auto !important;
+    }
+
+    html.js dialog a,
+    html.js dialog button,
+    html.js dialog [role='button'] {
+      cursor: pointer !important;
+    }
+  }
+</style>
+
+<style>
+  .cursor-label {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .cursor-dot {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ink);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.85),
+      0 1px 3px rgba(0, 0, 0, 0.2);
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .cursor-label.is-visible .cursor-dot {
+    opacity: 1;
+  }
+
+  .cursor-label.is-eye .cursor-dot {
+    opacity: 0;
+  }
+
+  .cursor-eye {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--dark);
+    color: #fff;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.1667);
+    transform-origin: center;
+    transition:
+      opacity 0.16s ease-out,
+      transform 0.34s var(--ease-spring);
+  }
+
+  .cursor-label.is-eye.is-visible .cursor-eye {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .cursor-label {
+      display: none;
+    }
+  }
+</style>

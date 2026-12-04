@@ -1,0 +1,42 @@
+---
+export type SkillIconName = 'stack' | 'prototype' | 'creative';
+
+interface Props {
+  name: SkillIconName;
+}
+
+const { name } = Astro.props;
+---
+
+<svg
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  {name === 'stack' && (
+    <g
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="m8 8-4 4 4 4" />
+      <path d="m16 8 4 4-4 4" />
+    </g>
+  )}
+  {name === 'prototype' && (
+    <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m10 8.4 6 3.6-6 3.6V8.4Z" />
+    </g>
+  )}
+  {name === 'creative' && (
+    <g fill="currentColor">
+      <path d="M12 2.5c.35 4.9 2.6 7.15 7.5 7.5-4.9.35-7.15 2.6-7.5 7.5-.35-4.9-2.6-7.15-7.5-7.5 4.9-.35 7.15-2.6 7.5-7.5Z" />
+      <path d="M18.5 15.5c.14 1.94 1.06 2.86 3 3-1.94.14-2.86 1.06-3 3-.14-1.94-1.06-2.86-3-3 1.94-.14 2.86-1.06 3-3Z" />
+    </g>
+  )}
+</svg>

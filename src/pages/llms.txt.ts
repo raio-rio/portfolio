@@ -1,32 +1,69 @@
+import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
+import { site } from '../data/site';
 
-export async function GET({ site }: { site?: URL }) {
-  const base = site ?? new URL('https://programmingrio.top');
-  const url = (path: string) => new URL(path, base).href;
+export const prerender = true;
 
-  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-  const posts = (await getCollection('blog')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+export const GET: APIRoute = async ({ site: astroSite }) => {
+  const base = (astroSite ?? new URL(site.url)).href.replace(/\/$/, '');
+  const projects = (
+    await getCollection('projects', ({ data }) => !data.draft)
+  ).sort((a, b) => a.data.order - b.data.order);
+  const posts = (
+    await getCollection('writing', ({ data }) => !data.draft)
+  ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-  const lines = [
-    '# Rio Espinosa',
-    '',
-    '> Full Stack Developer & AI Engineer based in Cainta, Philippines (UTC+8).',
-    '',
-    `- Portfolio: ${base.href}`,
-    '- GitHub: https://github.com/raio-rio/',
-    '- LinkedIn: https://www.linkedin.com/in/rioespinosa02/',
-    '',
-    '## Projects',
-    '',
-    ...projects.map((p) => `- [${p.data.title}](${url(`/projects/`)}): ${p.data.tagline}`),
-    '',
-    '## Blog',
-    '',
-    ...posts.map((p) => `- [${p.data.title}](${url(`/blog/${p.id}/`)}): ${p.data.description}`),
-    '',
-  ];
+  const work = projects
+    .map(
+      (project) =>
+        `- [${project.data.title}](${base}/work/${project.id}): ${project.data.summary}.`,
+    )
+    .join('\n');
 
-  return new Response(lines.join('\n'), {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  const writing = posts
+    .map(
+      (post) =>
+        `- [${post.data.title}](${base}/writing/${post.id}): ${post.data.description}`,
+    )
+    .join('\n');
+
+  const body = `# ${site.name}
+
+> ${site.description}
+
+## Profile
+
+- Role: ${site.role}
+- Location: ${site.location}
+- Email: ${site.email}
+- Website: ${base}
+- LinkedIn: ${site.socials.find((social) => social.icon === 'linkedin')?.href ?? ''}
+- GitHub: ${site.socials.find((social) => social.icon === 'github')?.href ?? ''}
+
+## Selected work
+
+${work}
+
+## Blog
+
+${writing}
+
+## Pages
+
+- [Home](${base}/): Intro, selected work, and blog.
+- [Full text](${base}/llms-full.txt): Every page and article as plain text.
+- [Sitemap](${base}/sitemap-index.xml)
+- [RSS](${base}/rss.xml)
+
+## Notes
+
+This site is static HTML. All core content is available without JavaScript. Images on this template are placeholders until real project photography is added.
+`;
+
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
   });
-}
+};

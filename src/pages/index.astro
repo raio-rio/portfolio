@@ -1,1216 +1,892 @@
 ---
-import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
-import ProjectCard from '../components/ProjectCard.astro';
-import { experience } from '../data/experience';
-import { awards } from '../data/awards';
-import { stackIcon } from '../lib/stack-icons';
-import { buildMembraneShape, MEMBRANE_BOX_PAD } from '../lib/liquid-membrane';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Intro from '../components/Intro.astro';
+import SelectedWork from '../components/SelectedWork.astro';
+import WritingList from '../components/WritingList.astro';
+import RevealScript from '../components/RevealScript.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
 
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const promorph = projects.find((project) => project.id === 'promorph');
-const guise = projects.find((project) => project.id === 'guise');
-const jobber = projects.find((project) => project.id === 'jobber');
-const featuredProjects = [
-  ...(promorph ? [promorph] : []),
-  ...(guise ? [guise] : []),
-  ...(jobber ? [jobber] : []),
-].slice(0, 3);
-const research = projects.find((project) => project.id === 'promorph');
-const recentPosts = (await getCollection('blog'))
-  .sort((a, b) => b.data.date.localeCompare(a.data.date))
-  .slice(0, 3);
-const featurePost = recentPosts.find((post) => post.id === 'dashboard-from-a-drawer-phone') ?? recentPosts[0];
-const sidePosts = featurePost ? recentPosts.filter((post) => post.id !== featurePost.id).slice(0, 2) : [];
-const homePosts = [...(featurePost ? [featurePost] : []), ...sidePosts];
+const projects = (await getCollection('projects', ({ data }) => !data.draft))
+  .sort((a, b) => a.data.order - b.data.order);
 
-// The important stacks only — 22 logos, duplicated under the hood for a neat loop.
-const featuredStack: string[] = [
-  'TypeScript',
-  'React',
-  'Next.js',
-  'JavaScript',
-  'Tailwind CSS',
-  'Vue.js',
-  'Node.js',
-  'Python',
-  'PostgreSQL',
-  'MongoDB',
-  'GraphQL',
-  'FastAPI',
-  'AWS',
-  'Docker',
-  'Kubernetes',
-  'GCP',
-  'GitHub Actions',
-  'PyTorch',
-  'TensorFlow',
-  'Jupyter',
-  'Claude Code',
-  'OpenAI',
+const posts = (await getCollection('writing', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const aboutPhotos = [
+  {
+    src: '/images/about/about-taipei.jpg',
+    caption: 'Rio Espinosa in Taipei',
+    alt: 'Rio Espinosa taking a selfie in front of Taipei 101.',
+    featured: true,
+  },
+  {
+    src: '/images/about/about-river.jpg',
+    caption: 'A river below a forested mountain',
+    alt: 'A green river running below a forested mountain.',
+    featured: false,
+  },
+  {
+    src: '/images/about/about-food.jpg',
+    caption: 'Dinner by the waterfront',
+    alt: 'A table of grilled food and drinks beside the water.',
+    featured: false,
+  },
+  {
+    src: '/images/about/about-dog-dress.jpg',
+    caption: 'A chihuahua in a dress',
+    alt: 'A chihuahua in a striped blue dress sitting on hay.',
+    featured: false,
+  },
+  {
+    src: '/images/about/about-sea-window.jpg',
+    caption: 'The sea through a station window',
+    alt: 'A framed window looking out to the sea, with a wooden bench below.',
+    featured: false,
+  },
+  {
+    src: '/images/about/about-dog-nap.jpg',
+    caption: 'A sleeping chihuahua',
+    alt: 'A chihuahua asleep on a couch next to a laptop.',
+    featured: false,
+  },
 ];
-const awardRows = awards.map((award) => ({
-  year: award.meta.split('·').pop()?.trim() ?? '',
-  title: award.title,
-  name: award.name,
-}));
-// The membrane is a sampled SVG path; render its resting circle server-side so
-// the glass has its full silhouette before the client script runs.
-const membraneRest = buildMembraneShape(null, 144);
 ---
 
-<Layout title="Rio - Full Stack Developer" description="Rio Espinosa builds AI/ML models, SaaS products, full-stack web apps, and blockchain solutions.">
-  <div id="smooth-wrapper">
-    <main id="smooth-content" class="express-home" aria-label="Rio Espinosa portfolio">
-    <div class="home-ambient" aria-hidden="true"></div>
-    <section class="express-hero" id="home" data-scroll-section="home">
-      <div class="hero-ambient" aria-hidden="true">
-        <span class="hero-orb hero-orb-a"></span>
-        <span class="hero-orb hero-orb-c"></span>
-      </div>
-      <div class="hero-circle" aria-hidden="true">
-        <div class="hero-membrane" data-hero-circle-jelly data-hero-membrane style={`--membrane-pad: ${MEMBRANE_BOX_PAD * 100}%`}>
-          <div class="hero-circle-jelly">
-            <span class="glass-grain" aria-hidden="true"></span>
-            <span class="glass-sweep" aria-hidden="true"></span>
-          </div>
-          <svg class="hero-membrane-rim" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
-            <defs>
-              <clipPath id="hero-membrane-clip" clipPathUnits="objectBoundingBox">
-                <path data-hero-membrane-clip d={membraneRest.clip}></path>
-              </clipPath>
-            </defs>
-          </svg>
-        </div>
-      </div>
-      <div class="express-hero-surface">
-      <div class="hero-center">
-        <div class="hero-orbit">
-          <div class="hero-core">
-            <div class="hero-wordmark" aria-label="Rio Espinosa">
-              <p class="hero-kicker">hi! it’s</p>
-              <h1 class="hero-ztext"><span class="rio-letters">rio</span></h1>
-            </div>
-            <p class="hero-tagline">a Full Stack Developer/AI Enthusiast</p>
-            <nav class="hero-actions" aria-label="Social links">
-              <a href="https://wa.me/639338259751?text=Hi%20Rio%2C%20found%20your%20portfolio%20and%20would%20love%20to%20chat!" target="_blank" rel="noreferrer" aria-label="Message Rio on WhatsApp" data-label="WhatsApp"><i class="ph-bold ph-whatsapp-logo" aria-hidden="true"></i></a>
-              <a href="https://www.linkedin.com/in/rioespinosa02/" target="_blank" rel="noreferrer" aria-label="Visit Rio on LinkedIn" data-label="LinkedIn"><i class="ph-bold ph-linkedin-logo" aria-hidden="true"></i></a>
-              <a href="https://www.instagram.com/_sprio/" target="_blank" rel="noreferrer" aria-label="Visit Rio on Instagram" data-label="Instagram"><i class="ph-bold ph-instagram-logo" aria-hidden="true"></i></a>
-              <a href="https://github.com/raio-rio/" target="_blank" rel="noreferrer" aria-label="Visit Rio on GitHub" data-label="GitHub"><i class="ph-bold ph-github-logo" aria-hidden="true"></i></a>
-            </nav>
-          </div>
-        </div>
-      </div>
-      <dialog id="contact-choice-dialog" class="contact-email-dialog contact-choice-dialog" data-contact-choice-dialog>
-        <div class="contact-email-dialog-panel">
-          <button class="contact-email-dialog-close" type="button" data-contact-dialog-close aria-label="Close contact options">
-            <i class="ph-bold ph-x" aria-hidden="true"></i>
-          </button>
+<BaseLayout preloadImages={aboutPhotos.map((photo) => photo.src)}>
+  <main id="main-content">
+    <div class="shell">
+      <Intro />
+    </div>
 
-          <div class="contact-dialog-step" data-contact-choice-step>
-            <h3>How would you like to connect?</h3>
-            <div class="contact-choice-options">
-              <a data-contact-call data-calendly-link href="https://calendly.com/programmingrio">
-                <i class="ph-bold ph-calendar-check" aria-hidden="true"></i>
-                <strong>Book a call</strong>
-              </a>
-              <button type="button" data-contact-message-open>
-                <i class="ph-bold ph-paper-plane-tilt" aria-hidden="true"></i>
-                <strong>Send a message</strong>
-              </button>
-              <a class="contact-choice-linkedin" href="https://www.linkedin.com/in/rioespinosa02/" target="_blank" rel="noreferrer">
-                <i class="ph-bold ph-linkedin-logo" aria-hidden="true"></i>
-                <strong>LinkedIn</strong>
-              </a>
+    <SelectedWork projects={projects} />
+
+    <div class="shell">
+      <section id="about" class="more" aria-labelledby="about-title">
+        <div class="rule"></div>
+        <h2 id="about-title" class="section-label more-label">About</h2>
+
+        <div class="more-layout">
+          <div class="more-copy">
+            <div class="more-prose">
+              <p>
+                24, full-stack developer. I build web apps for a living and spend
+                the rest of my time on cars, basketball, and good food. A balanced
+                life makes for better code, I think, though I'm not sure I always
+                walk my talk.
+              </p>
+              <p class="more-aside">
+                (Currently watching: Hunter x Hunter S2)
+              </p>
             </div>
-            <p class="contact-dialog-sla"><i class="ph-bold ph-clock" aria-hidden="true"></i>Typically replies within 12 hours</p>
           </div>
 
-          <form class="home-contact-form contact-dialog-form" data-contact-form hidden>
-            <div class="contact-dialog-step" data-contact-message-step>
-              <h3>What would you like to discuss?</h3>
-              <div class="contact-form-fields">
-                <label>
-                  <span>Email</span>
-                  <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" required data-contact-email />
-                </label>
-                <label class="contact-form-message">
-                  <span>Message</span>
-                  <textarea name="message" minlength="10" maxlength="5000" rows="4" placeholder="Prefer to write? Write your message here…" required></textarea>
-                </label>
-              </div>
-              <button class="contact-form-trigger contact-form-submit" type="submit" data-contact-submit>
-                <i class="ph-bold ph-paper-plane-tilt" aria-hidden="true"></i>
-                <strong data-contact-submit-label>Submit <i class="ph-bold ph-arrow-right" aria-hidden="true"></i></strong>
-              </button>
+          <div class="more-visual">
+            <div
+              class="more-stack"
+              data-more-stack
+              tabindex="0"
+              role="group"
+              aria-roledescription="photo stack"
+              aria-label="Photo 1 of 6: Rio Espinosa in Taipei"
+              aria-describedby="more-stack-keys"
+              aria-keyshortcuts="ArrowLeft ArrowRight"
+            >
+              {aboutPhotos.map((photo, index) => (
+                <figure
+                  class:list={['more-stack-card', { 'is-top': index === 0 }]}
+                  data-stack-card
+                  data-caption={photo.caption}
+                  data-featured={photo.featured ? 'true' : undefined}
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    width="1000"
+                    height="800"
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
+                </figure>
+              ))}
+
+              <span
+                class="more-stack-guide"
+                data-stack-guide
+                aria-hidden="true"
+              >
+                <Icon name="drag" size={18} />
+              </span>
             </div>
-            <p class="contact-dialog-status" data-contact-dialog-status role="alert" aria-live="assertive"></p>
-            <a class="contact-form-fallback" data-contact-fallback href="mailto:contact@rioespinosa.com" hidden>Email me directly</a>
 
-            <label class="contact-form-honeypot" aria-hidden="true">
-              <span>Company</span>
-              <input type="text" name="company" tabindex="-1" autocomplete="off" />
-            </label>
-          </form>
+            <p class="sr-only" id="more-stack-keys">
+              Use the left and right arrow keys to change the photo.
+            </p>
+            <span
+              class="sr-only"
+              data-stack-status
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              Photo 1 of 6: Rio Espinosa in Taipei
+            </span>
+          </div>
         </div>
-      </dialog>
-      </div>
-      <button class="hero-scroll-cue" type="button" data-scroll-cue aria-label="Scroll to projects">
-        <span>scroll</span>
-        <i aria-hidden="true"></i>
-      </button>
-      <span class="hero-cue-sentinel" data-hero-top aria-hidden="true"></span>
-    </section>
 
-    <div class="home-flow">
-      <section class="home-section home-section-projects" id="projects" data-scroll-section="projects" aria-labelledby="projects-title">
-        <header class="home-section-head">
-          <h2 id="projects-title" class="section-ztext home-section-title">projects</h2>
-        </header>
-        <div class="project-row" data-project-fan role="region" aria-label="Featured projects">
-          {featuredProjects.map((project, index) => (
-            <article class="row-card" data-fan-card data-fan-pos={index === 0 ? 'front' : index === 1 ? 'right' : 'left'}>
-              <ProjectCard project={project} expanded showTagline showType={false} showImpact={false} />
-            </article>
-          ))}
-          <a class="fan-view-all" href="/projects/" aria-label="See all projects">
-            <i class="ph-bold ph-arrow-right" aria-hidden="true"></i>
-            <span class="fan-view-all-label" aria-hidden="true">see all projects</span>
-          </a>
-        </div>
-        <ol class="hero-posts" aria-label="Latest posts">
-          {homePosts.map((post) => {
-            const displayDate = new Intl.DateTimeFormat('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-            }).format(new Date(`${post.data.date}T12:00:00Z`));
-            return (
-              <li>
-                <a class="hero-post-row" href={`/blog/${post.id}/`}>
-                  <span class="hero-post-title">{post.data.title}</span>
-                  <span class="hero-post-meta"><time datetime={post.data.date}>{displayDate}</time> · {post.data.readingTime}</span>
+        <div class="about-directory">
+          <div class="directory-column">
+            <h3 id="directory-work-title" class="directory-title">Work</h3>
+            <ul
+              class="directory-list"
+              aria-labelledby="directory-work-title"
+            >
+              {site.experience.map((item) => (
+                <li class="directory-entry">
+                  <div class="directory-entry-top">
+                    <span class="directory-label">{item.company}</span>
+                    <span class="directory-period">{item.period}</span>
+                  </div>
+                  <span class="directory-name">{item.role}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="directory-column">
+            <h3 id="directory-research-title" class="directory-title">
+              Research
+            </h3>
+            <ul
+              class="directory-list"
+              aria-labelledby="directory-research-title"
+            >
+              {site.research.map((item) => (
+                <li class="directory-entry">
+                  <div class="directory-entry-top">
+                    <span class="directory-label">{item.venue}</span>
+                    <span class="directory-period">{item.year}</span>
+                  </div>
+                  {item.href ? (
+                    <a
+                      class="directory-name"
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Read the ${item.title} paper`}
+                    >
+                      {item.title}
+                    </a>
+                  ) : (
+                    <span class="directory-name">{item.title}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="directory-column">
+            <h3 id="directory-contact-title" class="directory-title">
+              Contact
+            </h3>
+            <ul
+              class="directory-list"
+              aria-labelledby="directory-contact-title"
+            >
+              <li class="directory-entry">
+                <span class="directory-label">Email</span>
+                <a
+                  class="directory-name"
+                  href={`mailto:${site.email}`}
+                  aria-label={`Email ${site.email}`}
+                >
+                  {site.email}
                 </a>
               </li>
-            );
-          })}
-        </ol>
-        <div class="home-stack" role="group" aria-label="Core technology stack">
-          <div class="stack-marquee">
-            <ul class="stack-icons">
-              {featuredStack.map((tool) => {
-                const glyph = stackIcon(tool);
-                return (
-                  <li>
-                    {glyph
-                      ? <span class="stack-icon" role="img" aria-label={tool} data-label={tool}><i class={glyph} aria-hidden="true"></i></span>
-                      : <span class="stack-label">{tool}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-            <ul class="stack-icons" aria-hidden="true">
-              {featuredStack.map((tool) => {
-                const glyph = stackIcon(tool);
-                return (
-                  <li>
-                    {glyph
-                      ? <span class="stack-icon" aria-hidden="true"><i class={glyph} aria-hidden="true"></i></span>
-                      : <span class="stack-label" aria-hidden="true">{tool}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section class="home-section" id="experience" data-scroll-section="experience" aria-labelledby="experience-title">
-        <header class="home-section-head">
-          <h2 id="experience-title" class="section-ztext home-section-title">experience</h2>
-          <a class="home-section-link" href="/ESPINOSA_RESUME.pdf" target="_blank" rel="noreferrer">resume<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
-        </header>
-
-        <ol class="exp-list">
-          {experience.map((item, index) => (
-            <li class="exp-item">
-              <button class="exp-row" type="button" data-exp-toggle aria-expanded="false" aria-controls={`exp-panel-${index}`} aria-label={`Toggle details for ${item.role} at ${item.company}`}>
-                <span class="exp-row-year">{item.year}</span>
-                <span class="exp-row-role">{item.role}</span>
-                <span class="exp-row-company">{item.company}</span>
-                <span class="exp-row-open" aria-hidden="true"><i class="ph-bold ph-caret-down"></i></span>
-              </button>
-              <div class="exp-panel" id={`exp-panel-${index}`} data-exp-panel aria-hidden="true">
-                <div class="exp-panel-inner">
-                  <div class="exp-panel-body">
-                    <p class="eyebrow">{item.period} · {item.location}</p>
-                    <p class="split-label">Highlights</p>
-                    <ul class="exp-highlights">
-                      {item.highlights.map((highlight) => <li>{highlight}</li>)}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <div class="exp-extra">
-          <p class="exp-extra-label">awards &amp; research</p>
-          <ul class="exp-list">
-            {awardRows.map((award) => (
-              <li class="exp-row exp-row-static">
-                <span class="exp-row-year">{award.year}</span>
-                <span class="exp-row-role">{award.title}</span>
-                <span class="exp-row-company">{award.name}</span>
-              </li>
-            ))}
-            {research && (
-              <li class="exp-row exp-row-static">
-                <span class="exp-row-year">2024</span>
-                <span class="exp-row-role">{research.data.title}</span>
-                {research.data.url && (
-                  <a class="exp-row-company exp-row-link" href={research.data.url} target="_blank" rel="noreferrer">
-                    read paper<i class="ph-bold ph-arrow-up-right" aria-hidden="true"></i>
+              {site.socials.map((social) => (
+                <li class="directory-entry">
+                  <span class="directory-label">{social.label}</span>
+                  <a
+                    class="directory-name"
+                    href={social.href}
+                    target="_blank"
+                    rel="me noopener noreferrer"
+                    aria-label={`${social.label}: ${social.handle}`}
+                  >
+                    {social.handle}
                   </a>
-                )}
+                </li>
+              ))}
+              <li class="directory-entry">
+                <span class="directory-label">Based in</span>
+                <span class="directory-name">{site.location}</span>
               </li>
-            )}
-          </ul>
-        </div>
-      </section>
-
-      <section class="home-section home-section-about" id="about" aria-labelledby="about-title">
-        <h2 id="about-title" class="about-sr-title">about</h2>
-        <div class="about-grid">
-          <figure class="about-portrait">
-            <img src="/images/portrait.jpg" alt="Rio Espinosa" width="800" height="1000" loading="lazy" decoding="async" />
-          </figure>
-          <div class="about-copy">
-            <div class="about-head">
-              <h3 class="about-name">Rio Espinosa</h3>
-              <button class="about-email" type="button" data-copy-email aria-label="Copy Rio Espinosa’s email address">
-                <i class="ph-bold ph-copy" aria-hidden="true"></i><span>copy email</span>
-              </button>
-            </div>
-            <p>Full-Stack Developer based just outside Manila, Philippines. Into building things on and off the software world, exploring AI and its capabilities and experimenting with new technologies that can turn random ideas into little projects.</p>
-            <p>Currently into exploring AI as a medium to better improve workflows not only in my industry but for every other industry as well. One automation at a time.</p>
+            </ul>
           </div>
         </div>
       </section>
-
-      <footer class="home-footer">
-        <div class="home-footer-main">
-          <p class="home-footer-brand">rio espinosa</p>
-          <nav class="home-footer-nav" aria-label="Footer">
-            <a href="/#projects">projects</a>
-            <a href="/#experience">experience</a>
-            <a href="/blog/">writing</a>
-            <a href="/projects/">all projects</a>
-          </nav>
-        </div>
-      </footer>
     </div>
-    </main>
-  </div>
 
-  <div class="scroll-rio" data-scroll-rio></div>
+    <script is:inline>
+      (() => {
+        const stack = document.querySelector('[data-more-stack]');
+        if (!stack) return;
 
-</Layout>
+        const cards = Array.from(
+          stack.querySelectorAll('[data-stack-card]'),
+        );
+        if (cards.length < 2) return;
 
-<script>
-  let cleanupHome: (() => void) | undefined;
+        const featured = cards.find(
+          (card) => card.dataset.featured === 'true',
+        );
+        const rest = featured
+          ? cards.filter((card) => card !== featured)
+          : cards.slice();
 
-  const initializeHome = () => {
-    cleanupHome?.();
-    cleanupHome = undefined;
+        for (let i = rest.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [rest[i], rest[j]] = [rest[j], rest[i]];
+        }
 
-    const home = document.querySelector<HTMLElement>('.express-home');
-    if (!home) return;
+        const ordered = featured ? [featured, ...rest] : rest;
 
-    const contactForm = document.querySelector<HTMLFormElement>('[data-contact-form]');
-    const contactOpen = document.querySelector<HTMLAnchorElement>('[data-contact-choice-open]');
-    const contactDialog = document.querySelector<HTMLDialogElement>('[data-contact-choice-dialog]');
-    const contactDialogClose = contactDialog?.querySelectorAll<HTMLButtonElement>('[data-contact-dialog-close]') ?? [];
-    const contactChoiceStep = contactDialog?.querySelector<HTMLElement>('[data-contact-choice-step]');
-    const contactMessageStep = contactForm?.querySelector<HTMLElement>('[data-contact-message-step]');
-    const contactMessageOpen = contactDialog?.querySelector<HTMLButtonElement>('[data-contact-message-open]');
-    const contactCall = contactDialog?.querySelector<HTMLAnchorElement>('[data-contact-call]');
-    const contactSubmit = contactForm?.querySelector<HTMLButtonElement>('[data-contact-submit]');
-    const contactSubmitLabel = contactForm?.querySelector<HTMLElement>('[data-contact-submit-label]');
-    const contactDialogStatus = contactForm?.querySelector<HTMLElement>('[data-contact-dialog-status]');
-    const contactFallback = contactForm?.querySelector<HTMLAnchorElement>('[data-contact-fallback]');
-    const contactMessage = contactForm?.querySelector<HTMLTextAreaElement>('textarea[name="message"]');
-    let contactFormPending = false;
-
-    const clearContactFeedback = () => {
-      if (contactDialogStatus) {
-        contactDialogStatus.textContent = '';
-        contactDialogStatus.dataset.state = '';
-      }
-      if (contactFallback) contactFallback.hidden = true;
-    };
-
-    const showContactStep = (step: 'choice' | 'message') => {
-      if (contactChoiceStep) contactChoiceStep.hidden = step !== 'choice';
-      if (contactForm) contactForm.hidden = step === 'choice';
-      if (contactMessageStep) contactMessageStep.hidden = step !== 'message';
-      clearContactFeedback();
-
-      window.requestAnimationFrame(() => {
-        if (step === 'message') contactMessage?.focus();
-      });
-    };
-
-    const handleContactOpen = (event: MouseEvent) => {
-      event.preventDefault();
-      if (!contactDialog) return;
-      showContactStep('choice');
-      contactDialog.showModal();
-    };
-
-    const handleMessageOpen = () => showContactStep('message');
-
-    const handleMessageInput = () => {
-      contactMessage?.setCustomValidity('');
-    };
-
-    const handleDialogClose = () => {
-      if (!contactFormPending) contactDialog?.close();
-    };
-
-    const handleDialogBackdrop = (event: MouseEvent) => {
-      if (event.target === contactDialog) handleDialogClose();
-    };
-
-    const handleContactCall = () => contactDialog?.close();
-
-    const handleContactSubmit = async (event: SubmitEvent) => {
-      event.preventDefault();
-      if (!contactForm || !contactSubmit || contactFormPending || !contactForm.reportValidity()) return;
-
-      contactFormPending = true;
-      contactSubmit.disabled = true;
-      contactSubmit.setAttribute('aria-busy', 'true');
-      if (contactSubmitLabel) contactSubmitLabel.textContent = 'Submitting…';
-      clearContactFeedback();
-      contactForm.querySelectorAll<HTMLElement>('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
-
-      const formData = new FormData(contactForm);
-      try {
-        const response = await fetch('/api/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: formData.get('email'),
-            whatsapp: '',
-            message: formData.get('message'),
-            company: formData.get('company'),
-          }),
-        });
-        const result = await response.json() as { ok?: boolean; message?: string; errors?: Record<string, string> };
-        if (!response.ok || !result.ok) {
-          if (result.errors) {
-            Object.keys(result.errors).forEach((name) => {
-              const field = contactForm.elements.namedItem(name);
-              if (field instanceof HTMLElement) field.setAttribute('aria-invalid', 'true');
-            });
+        const guide = stack.querySelector('[data-stack-guide]');
+        ordered.forEach((card) => {
+          if (guide) {
+            stack.insertBefore(card, guide);
+          } else {
+            stack.appendChild(card);
           }
-          throw new Error(result.message || 'Your message could not be sent right now.');
-        }
+        });
 
-        contactForm.reset();
-        if (contactDialogStatus) {
-          contactDialogStatus.textContent = result.message || 'Message sent — I’ll get back to you soon.';
-          contactDialogStatus.dataset.state = 'success';
-        }
-      } catch (error) {
-        if (contactDialogStatus) {
-          contactDialogStatus.textContent = error instanceof Error ? error.message : 'Your message could not be sent right now.';
-          contactDialogStatus.dataset.state = 'error';
-        }
-        if (contactFallback) contactFallback.hidden = false;
-      } finally {
-        contactFormPending = false;
-        contactSubmit.disabled = false;
-        contactSubmit.removeAttribute('aria-busy');
-        if (contactSubmitLabel) contactSubmitLabel.innerHTML = 'Submit <i class="ph-bold ph-arrow-right" aria-hidden="true"></i>';
-      }
-    };
-    contactOpen?.addEventListener('click', handleContactOpen);
-    contactMessageOpen?.addEventListener('click', handleMessageOpen);
-    contactCall?.addEventListener('click', handleContactCall);
-    contactMessage?.addEventListener('input', handleMessageInput);
-    contactDialogClose.forEach((button) => button.addEventListener('click', handleDialogClose));
-    contactDialog?.addEventListener('click', handleDialogBackdrop);
-    contactForm?.addEventListener('submit', handleContactSubmit);
+        const total = ordered.length;
+        ordered.forEach((card, cardIndex) => {
+          const isTop = cardIndex === 0;
+          const isNext = cardIndex === 1;
+          const isPrev = total > 2 && cardIndex === total - 1;
 
-    const heroWordmark = home.querySelector<HTMLElement>('.hero-wordmark');
-    const rioFloat = document.querySelector<HTMLElement>('[data-scroll-rio]');
-    const handleHeroClick = (event: MouseEvent) => {
-      if (!(event.target instanceof Element)) return;
-      if (event.target.closest('a, button, dialog')) return;
-      if (window.getSelection()?.toString()) return;
-      if (!contactDialog || contactDialog.open) return;
-      event.preventDefault();
-      showContactStep('choice');
-      contactDialog.showModal();
-    };
-    heroWordmark?.addEventListener('click', handleHeroClick);
-    const handleRioClick = (event: MouseEvent) => {
-      // At the page end the rio becomes a "back to hero" control.
-      if (rioFloat?.dataset.mode === 'home') {
-        event.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      handleHeroClick(event);
-    };
-    rioFloat?.addEventListener('click', handleRioClick);
+          card.classList.toggle('is-top', isTop);
+          card.classList.toggle('is-next', isNext);
+          card.classList.toggle('is-prev', isPrev);
+          card.classList.toggle(
+            'is-fan-hidden',
+            !isTop && !isNext && !isPrev,
+          );
+          card.style.zIndex = isTop ? '3' : isNext || isPrev ? '2' : '1';
+          card.setAttribute('aria-hidden', isTop ? 'false' : 'true');
+        });
 
-    const expToggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-exp-toggle]'));
-    const handleExpToggle = (event: Event) => {
-      const toggle = event.currentTarget;
-      if (!(toggle instanceof HTMLButtonElement)) return;
-      const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
-      if (!panel) return;
-      const open = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!open));
-      panel.setAttribute('aria-hidden', String(open));
-    };
-    expToggles.forEach((toggle) => toggle.addEventListener('click', handleExpToggle));
+        const top = ordered[0];
+        const label = `Photo 1 of ${total}: ${top.dataset.caption || ''}`;
+        stack.setAttribute('aria-label', label);
+        const status = document.querySelector('[data-stack-status]');
+        if (status) status.textContent = label;
+      })();
+    </script>
 
-    const dispose = () => {
-      expToggles.forEach((toggle) => toggle.removeEventListener('click', handleExpToggle));
-      contactOpen?.removeEventListener('click', handleContactOpen);
-      contactMessageOpen?.removeEventListener('click', handleMessageOpen);
-      contactCall?.removeEventListener('click', handleContactCall);
-      contactMessage?.removeEventListener('input', handleMessageInput);
-      contactDialogClose.forEach((button) => button.removeEventListener('click', handleDialogClose));
-      contactDialog?.removeEventListener('click', handleDialogBackdrop);
-      contactForm?.removeEventListener('submit', handleContactSubmit);
-      heroWordmark?.removeEventListener('click', handleHeroClick);
-      rioFloat?.removeEventListener('click', handleRioClick);
-    };
-    cleanupHome = dispose;
-  };
+    <div class="shell">
+      <section id="blog" class="writing" aria-labelledby="blog-title">
+        <div class="rule"></div>
+        <div class="writing-head">
+          <h2 id="blog-title" class="section-label">Blog</h2>
+        </div>
+        <WritingList posts={posts} />
+      </section>
+    </div>
 
-  initializeHome();
-  document.addEventListener('astro:page-load', initializeHome);
-  window.addEventListener('portfolio:home-replay', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    initializeHome();
-  });
-
-  // Hero scroll cue: glide to projects, respecting reduced motion.
-  document.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element)) return;
-    const cue = event.target.closest<HTMLElement>('[data-scroll-cue]');
-    if (!cue) return;
-    event.preventDefault();
-    const target = document.querySelector<HTMLElement>('#projects');
-    if (!target) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  });
-
-  // Fade the cue away once the page moves, and bring it back at the top.
-  // Geometry-based (IntersectionObserver) rather than scroll math so it stays
-  // correct on restore/back-forward and after client-side navigation, with a
-  // passive scroll check as a second trigger for browsers that delay the observer.
-  let cueObserver: IntersectionObserver | undefined;
-  let cueScroll: (() => void) | undefined;
-  const initHeroCue = () => {
-    cueObserver?.disconnect();
-    cueObserver = undefined;
-    if (cueScroll) window.removeEventListener('scroll', cueScroll);
-    cueScroll = undefined;
-    const cue = document.querySelector<HTMLElement>('[data-scroll-cue]');
-    const sentinel = document.querySelector<HTMLElement>('[data-hero-top]');
-    if (!cue || !sentinel) return;
-    const apply = () => {
-      const passed = sentinel.getBoundingClientRect().bottom <= 0;
-      cue.classList.toggle('is-hidden', passed);
-    };
-    cue.classList.remove('is-hidden');
-    if ('IntersectionObserver' in window) {
-      cueObserver = new IntersectionObserver(([entry]) => {
-        cue.classList.toggle('is-hidden', !entry.isIntersecting);
-      }, { threshold: 0 });
-      cueObserver.observe(sentinel);
-    }
-    cueScroll = apply;
-    window.addEventListener('scroll', apply, { passive: true });
-    apply();
-  };
-  document.addEventListener('astro:page-load', initHeroCue);
-  initHeroCue();
-</script>
-
-<script is:inline>
-  (() => {
-    const fanSelector = '[data-project-fan]';
-    const cardSelector = '[data-fan-card]';
-    let front = 0;
-    let dragging = false;
-    let moved = false;
-    let startX = 0;
-    let startY = 0;
-
-    const getFan = () => document.querySelector(fanSelector);
-    const getCards = (fan) => (fan ? Array.from(fan.querySelectorAll(cardSelector)) : []);
-    const posOf = (index, count) => {
-      const offset = (((index - front) % count) + count) % count;
-      if (offset === 0) return 'front';
-      return offset <= Math.floor(count / 2) ? 'right' : 'left';
-    };
-
-    const paint = () => {
-      const fan = getFan();
-      const cards = getCards(fan);
-      if (!fan || !cards.length) return;
-      front = ((front % cards.length) + cards.length) % cards.length;
-      cards.forEach((card, index) => card.setAttribute('data-fan-pos', posOf(index, cards.length)));
-    };
-
-    const rotate = (direction) => {
-      const cards = getCards(getFan());
-      if (!cards.length) return;
-      front = (((front + direction) % cards.length) + cards.length) % cards.length;
-      paint();
-    };
-
-    document.addEventListener('click', (event) => {
-      if (moved) {
-        moved = false;
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target) return;
-      const card = target.closest(cardSelector);
-      if (!card) return;
-      const cards = getCards(getFan());
-      const index = cards.indexOf(card);
-      if (index === -1 || index === front) return;
-      event.preventDefault();
-      event.stopPropagation();
-      front = index;
-      paint();
-    }, true);
-
-    document.addEventListener('pointerdown', (event) => {
-      const fan = event.target instanceof Element ? event.target.closest(fanSelector) : null;
-      if (!fan || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      dragging = true;
-      moved = false;
-      startX = event.clientX;
-      startY = event.clientY;
-    });
-
-    document.addEventListener('pointermove', (event) => {
-      if (!dragging || moved) return;
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-      if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) <= 10) return;
-      moved = true;
-      event.preventDefault();
-    }, { passive: false });
-
-    const endDrag = (event) => {
-      if (!dragging) return;
-      dragging = false;
-      if (!moved || !(event instanceof PointerEvent)) {
-        moved = false;
-        return;
-      }
-      const dx = event.clientX - startX;
-      if (Math.abs(dx) > 40) rotate(dx < 0 ? 1 : -1);
-      else moved = false;
-    };
-    document.addEventListener('pointerup', endDrag);
-    document.addEventListener('pointercancel', () => {
-      dragging = false;
-      moved = false;
-    });
-
-    document.addEventListener('dragstart', (event) => {
-      const target = event.target instanceof Element ? event.target.closest(fanSelector) : null;
-      if (target) event.preventDefault();
-    });
-
-    paint();
-  })();
-</script>
+    <RevealScript />
+  </main>
+</BaseLayout>
 
 <script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-  import {
-    buildMembraneShape,
-    measureMembraneContact,
-    membraneMotion,
-  } from '../lib/liquid-membrane';
+  const stack = document.querySelector<HTMLElement>('[data-more-stack]');
+  const cards = stack
+    ? Array.from(stack.querySelectorAll<HTMLElement>('[data-stack-card]'))
+    : [];
+  const statusTarget =
+    document.querySelector<HTMLElement>('[data-stack-status]');
+  const reduceMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  );
 
-  gsap.registerPlugin(ScrollTrigger);
+  if (stack && cards.length > 1) {
+    let index = 0;
+    let animating = false;
+    let settleTimer = 0;
+    let drag:
+      | {
+          pointerId: number;
+          startX: number;
+          startY: number;
+          lastX: number;
+          lastTime: number;
+          dx: number;
+          dy: number;
+          velocity: number;
+          moved: boolean;
+        }
+      | null = null;
 
-  let scrollRioMedia: ReturnType<typeof gsap.matchMedia> | undefined;
-  let circleEntranceTween: gsap.core.Timeline | undefined;
-  let circleEntranceTarget: HTMLElement | null = null;
+    const guide = stack.querySelector<HTMLElement>('[data-stack-guide]');
+    let guideTimer = 0;
 
-  // The circle arrives like a settling drop of water: a soft squash that
-  // overshoots once and relaxes back to a perfect disc.
-  const initHeroCircleEntrance = () => {
-    const jelly = document.querySelector<HTMLElement>('[data-hero-circle-jelly]');
-    if (!jelly || jelly === circleEntranceTarget) return;
-    circleEntranceTarget = jelly;
-    circleEntranceTween?.kill();
-    circleEntranceTween = undefined;
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.set(jelly, { clearProps: 'all' });
-      return;
-    }
-
-    circleEntranceTween = gsap.timeline()
-      .fromTo(jelly,
-        { scaleX: 0.92, scaleY: 0.96, autoAlpha: 0.55 },
-        { scaleX: 1.015, scaleY: 0.99, autoAlpha: 1, duration: 0.6, ease: 'power2.out' },
-      )
-      .to(jelly, { scaleX: 0.996, scaleY: 1.004, duration: 0.42, ease: 'sine.inOut' })
-      .to(jelly, { scaleX: 1, scaleY: 1, duration: 0.52, ease: 'power2.out' });
-  };
-
-  // Adopt the hero's real 3D wordmark into a fixed layer so it can shrink and travel,
-  // leaving a ghost box behind that keeps the hero layout exactly as it was.
-  const adoptHeroWordmark = () => {
-    const layer = document.querySelector<HTMLElement>('[data-scroll-rio]');
-    const heroMark = document.querySelector<HTMLElement>('.hero-core > .hero-wordmark');
-    if (!layer || !heroMark) return null;
-
-    let shell = layer.querySelector<HTMLElement>('.hero-wordmark');
-    if (!shell) {
-      shell = document.createElement('div');
-      shell.className = 'hero-wordmark scroll-rio-wordmark';
-      layer.append(shell);
-    }
-
-    const heroH1 = shell.querySelector<HTMLElement>('h1.hero-ztext:not(.scroll-rio-up)') ?? heroMark.querySelector<HTMLElement>('h1.hero-ztext:not(.scroll-rio-up)');
-    if (!heroH1) return null;
-
-    let ghost = heroMark.querySelector<HTMLElement>('.hero-wordmark-ghost');
-    if (!shell.contains(heroH1)) {
-      if (!ghost) {
-        ghost = document.createElement('div');
-        ghost.className = 'hero-wordmark-ghost';
-        ghost.setAttribute('aria-hidden', 'true');
-        heroMark.append(ghost);
-      }
-      shell.append(heroH1);
-    }
-    if (!ghost) return null;
-
-    // Second 3D wordmark that reads "up." — shown at the page end as the return control.
-    let upH1 = shell.querySelector<HTMLElement>('.scroll-rio-up');
-    if (!upH1) {
-      upH1 = document.createElement('h1');
-      upH1.className = 'hero-ztext scroll-rio-up';
-      upH1.id = 'rio-up-wordmark';
-      upH1.setAttribute('aria-hidden', 'true');
-      upH1.innerHTML = '<span class="scroll-rio-arrow"><i class="ph-bold ph-arrow-up"></i></span>';
-      shell.append(upH1);
-    }
-    const Ztextify = (window as Window & {
-      Ztextify?: new (selector: string, options: Record<string, string | number | boolean>) => unknown;
-    }).Ztextify;
-    if (Ztextify && !upH1.querySelector('.z-text')) {
-      // Same interactive config as the hero wordmark so the arrow's 3D layers
-      // tilt with the pointer too.
-      new Ztextify('#rio-up-wordmark.hero-ztext', {
-        depth: '.18em',
-        direction: 'both',
-        event: 'pointer',
-        eventRotation: '45deg',
-        fade: false,
-        layers: 12,
-        perspective: '700px',
-      });
-    }
-    // Pin the copy to the travelling origin. This must run after Ztextify, which
-    // stamps position:relative inline on its target and would otherwise win.
-    upH1.style.position = 'absolute';
-    upH1.style.top = '0';
-    upH1.style.left = '0';
-
-    const syncGhost = () => {
-      ghost.style.width = `${heroH1.offsetWidth}px`;
-      ghost.style.height = `${heroH1.offsetHeight}px`;
+    const hideGuide = () => {
+      if (!guide) return;
+      window.clearTimeout(guideTimer);
+      guide.classList.remove('is-visible');
     };
-    syncGhost();
 
-    return { layer, shell, heroH1, upH1, ghost, syncGhost };
-  };
+    const showGuide = () => {
+      if (!guide) return;
+      guide.classList.add('is-visible');
+      guideTimer = window.setTimeout(() => {
+        guide.classList.remove('is-visible');
+      }, 3000);
+    };
 
-  // A "decoding" scramble for the bottom control. The sequence is derived from
-  // timeline progress (not Math.random) so reversing the scroll retraces the
-  // exact same glyphs back into "rio".
-  const SCRAMBLE_GLYPHS = Array.from('◇◆◈◉◊○●◍◎◐◑◒◓⌁⌆⌇⍟⟡⟢⟣⟤✦✧✶✷✸✺❖☰☱☲☳☴☵☶☷');
-  const SCRAMBLE_STEPS = 6;
-  const SCRAMBLE_SHOW_ARROW = 0.76;
-  const scrambleHash = (value: number) => {
-    const raw = Math.sin(value * 127.1 + 311.7) * 43758.5453;
-    return raw - Math.floor(raw);
-  };
-  const scrambleWord = (step: number) => {
-    const pick = Math.floor(scrambleHash(step * 17 + 7) * SCRAMBLE_GLYPHS.length);
-    return SCRAMBLE_GLYPHS[pick];
-  };
+    const captionFor = (card: HTMLElement) => card.dataset.caption ?? '';
 
-  const initScrollRio = () => {
-    scrollRioMedia?.revert();
-    scrollRioMedia = gsap.matchMedia();
+    const setLayers = (raisedIndex = -1) => {
+      cards.forEach((card, cardIndex) => {
+        const order = (cardIndex - index + cards.length) % cards.length;
+        const isTop = order === 0;
+        const isSide = order === 1 || order === cards.length - 1;
 
-    scrollRioMedia.add('(min-width: 1280px) and (prefers-reduced-motion: no-preference)', () => {
-      const adopted = adoptHeroWordmark();
-      if (!adopted) return;
+        card.style.zIndex =
+          cardIndex === raisedIndex ? '4' : isTop ? '3' : isSide ? '2' : '1';
+      });
+    };
 
-      const { layer, shell, heroH1, upH1, ghost, syncGhost } = adopted;
-      const heroMark = document.querySelector<HTMLElement>('.hero-core > .hero-wordmark');
-      const hero = document.querySelector<HTMLElement>('#home');
-      const flow = document.querySelector<HTMLElement>('.home-flow');
-      const page = document.querySelector<HTMLElement>('.express-home');
-      if (!heroMark || !hero || !page) return;
+    const render = () => {
+      const top = cards[index];
 
-      // Rendered width of the travelling rio, scaled to the window so it reads the same everywhere.
-      const targetWidth = () => Math.max(72, Math.min(120, window.innerWidth * 0.065));
+      cards.forEach((card, cardIndex) => {
+        const order = (cardIndex - index + cards.length) % cards.length;
+        const isTop = order === 0;
+        const isNext = cards.length > 2 && order === 1;
+        const isPrev = cards.length > 2 && order === cards.length - 1;
+        const isHidden = !isTop && !isNext && !isPrev;
 
-      // Everything the guide needs to stay in the gutter beside the content column.
-      // The width is capped to the available gutter so it can never sit over the
-      // projects (or any other) section on narrower desktop windows.
-      const layout = () => {
-        const vw = window.innerWidth;
-        const flowRect = flow?.getBoundingClientRect();
-        const contentLeft = flowRect ? flowRect.left : Math.max(0, (vw - Math.min(vw - 64, 1080)) / 2);
-        const gap = Math.max(16, Math.min(28, vw * 0.014));
-        const available = Math.max(48, contentLeft - gap * 2);
-        return { contentLeft, gap, width: Math.min(targetWidth(), available) };
+        card.classList.toggle('is-top', isTop);
+        card.classList.toggle('is-next', isNext);
+        card.classList.toggle('is-prev', isPrev);
+        card.classList.toggle('is-fan-hidden', isHidden);
+        card.setAttribute('aria-hidden', isTop ? 'false' : 'true');
+      });
+
+      setLayers();
+
+      const label = `Photo ${index + 1} of ${cards.length}: ${captionFor(top)}`;
+      stack.setAttribute('aria-label', label);
+      if (statusTarget) statusTarget.textContent = label;
+    };
+
+    const settle = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(
+        () => {
+          animating = false;
+        },
+        reduceMotion.matches ? 40 : 580,
+      );
+    };
+
+    const advance = (direction = 1) => {
+      if (animating) return;
+      animating = true;
+
+      stack.classList.remove('is-dragging');
+      stack.style.setProperty('--drag-x', '0px');
+      index = (index + direction + cards.length) % cards.length;
+      render();
+      settle();
+    };
+
+    const endDrag = (event: PointerEvent, cancelled: boolean) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+
+      const state = drag;
+      drag = null;
+
+      if (stack.hasPointerCapture(event.pointerId)) {
+        stack.releasePointerCapture(event.pointerId);
+      }
+
+      const shift = stack.clientWidth * 0.1647;
+      const raw = state.dx;
+      const direction =
+        raw < 0 ? 1 : raw > 0 ? -1 : state.velocity < 0 ? 1 : -1;
+      const shouldAdvance =
+        !cancelled &&
+        state.moved &&
+        (Math.abs(raw) > shift * 0.6 || Math.abs(state.velocity) > 0.5);
+
+      if (!cancelled && !state.moved) {
+        advance(1);
+        return;
+      }
+
+      animating = true;
+      stack.classList.remove('is-dragging');
+
+      requestAnimationFrame(() => {
+        stack.style.setProperty('--drag-x', '0px');
+        if (shouldAdvance) {
+          index = (index + direction + cards.length) % cards.length;
+          render();
+        } else {
+          setLayers();
+        }
+      });
+
+      settle();
+    };
+
+    stack.addEventListener('pointerdown', (event) => {
+      hideGuide();
+      if (animating || event.button !== 0) return;
+
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastTime: performance.now(),
+        dx: 0,
+        dy: 0,
+        velocity: 0,
+        moved: false,
       };
-      const scaleFor = () => Math.min(1, layout().width / (heroH1.offsetWidth || 1));
 
-      const gutterTargets = () => {
-        const { contentLeft, gap, width } = layout();
-        const height = (heroH1.offsetHeight / (heroH1.offsetWidth || 1)) * width;
-        return {
-          left: Math.max(gap, contentLeft - width - gap),
-          y: (window.innerHeight - height) / 2,
-        };
-      };
+      stack.classList.add('is-dragging');
+      stack.setPointerCapture(event.pointerId);
+    });
 
-      const setPointer = (enabled: boolean) => {
-        layer.style.pointerEvents = enabled ? 'auto' : 'none';
-      };
+    stack.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
 
-      // The wordmark is interactive at the hero (contact dialog) and again at the
-      // very bottom (return to hero), so both phases feed one shared state.
-      let atHero = true;
-      let atBottom = false;
-      const syncPointer = () => {
-        setPointer(atHero || atBottom);
-        layer.dataset.mode = atBottom ? 'home' : 'guide';
-      };
+      const now = performance.now();
+      drag.velocity =
+        (event.clientX - drag.lastX) / Math.max(1, now - drag.lastTime);
+      drag.lastX = event.clientX;
+      drag.lastTime = now;
+      drag.dx = event.clientX - drag.startX;
+      drag.dy = event.clientY - drag.startY;
+      drag.moved =
+        drag.moved || Math.abs(drag.dx) > 5 || Math.abs(drag.dy) > 5;
 
-      // The hero holds for a short beat while the wordmark crosses the rim,
-      // then returns to normal document flow. A short scrub keeps the glide
-      // smooth without lagging the wordmark far enough to take a different
-      // route back into the circle.
-      const INTRO_SCROLL = 1.3;
-      const INTRO_EASE = 'expo.out';
-      const INTRO_SCRUB = 1.2;
-      const HERO_HOLD = 0.35;
+      const limit = stack.clientWidth * 0.1647 * 1.25;
+      const offset = Math.max(-limit, Math.min(limit, drag.dx));
+      stack.style.setProperty('--drag-x', `${offset}px`);
 
-      const topY = () => Math.max(72, window.innerHeight * 0.09);
+      const raisedIndex =
+        Math.abs(drag.dx) > stack.clientWidth * 0.1647 * 0.6
+          ? drag.dx < 0
+            ? (index + 1) % cards.length
+            : (index - 1 + cards.length) % cards.length
+          : -1;
+      setLayers(raisedIndex);
+    });
 
-      // Measure the ghost relative to the hero rather than in page coordinates.
-      // Both boxes move together as the page scrolls, so the anchor stays
-      // stable even when a refresh happens mid-transition.
-      const heroAnchor = () => {
-        const heroRect = hero.getBoundingClientRect();
-        const ghostRect = ghost.getBoundingClientRect();
-        return { left: ghostRect.left - heroRect.left, top: ghostRect.top - heroRect.top };
-      };
+    stack.addEventListener('pointerup', (event) => endDrag(event, false));
+    stack.addEventListener('pointercancel', (event) =>
+      endDrag(event, true),
+    );
 
-      gsap.set([heroH1, upH1], { transformOrigin: 'left top' });
-      gsap.set([heroH1, upH1], { x: () => heroAnchor().left, y: () => heroAnchor().top, scale: 1 });
-      gsap.set(shell, { x: 0, y: 0 });
-      gsap.set(upH1, { autoAlpha: 0 });
-      syncPointer();
+    stack.addEventListener('dragstart', (event) => event.preventDefault());
 
-      // Live viewport bounds keep the contact correct as the circle scrolls
-      // and the rio travels away from it.
-      const circleBounds = () => {
-        const circle = hero.querySelector<HTMLElement>('.hero-circle');
-        if (!circle) return null;
-        const rect = circle.getBoundingClientRect();
-        return {
-          x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2,
-          radius: rect.width / 2,
-        };
-      };
+    stack.addEventListener('keydown', (event) => {
+      hideGuide();
 
-      // Measure the visible text itself, not the h1, so its 3D layers do not
-      // inflate the contact box.
-      const textBox = () => {
-        const text = heroH1.querySelector<HTMLElement>('.z-text') ?? heroH1;
-        return text.getBoundingClientRect();
-      };
+      if (
+        event.key === 'Enter' ||
+        event.key === ' ' ||
+        event.key === 'ArrowRight' ||
+        event.key === 'ArrowDown'
+      ) {
+        event.preventDefault();
+        advance(1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        advance(-1);
+      }
+    });
 
-      const membrane = hero.querySelector<HTMLElement>('[data-hero-membrane]');
-      const membraneClip = membrane?.querySelector<SVGPathElement>('[data-hero-membrane-clip]');
-      let lastMembraneClip = membraneClip?.getAttribute('d') ?? '';
+    render();
 
-      // Each rim crossing starts a slow ripple anchored at that crossing.
-      const ripple = { amplitude: 0, phase: 0, angle: 0 };
-      let rippleTween: gsap.core.Timeline | undefined;
-      let wasOutside = false;
-      let hasMeasured = false;
-
-      const startRipple = (angle: number) => {
-        rippleTween?.kill();
-        ripple.amplitude = 0;
-        ripple.phase = 0;
-        ripple.angle = angle;
-        // One complete wave in ~1.2s, so it finishes while the glass is still
-        // on screen. The short hero hold gives it a stage.
-        rippleTween = gsap.timeline({
-          onUpdate: paintMembrane,
-          onComplete: () => {
-            ripple.amplitude = 0;
-            paintMembrane();
+    if (guide) {
+      if ('IntersectionObserver' in window) {
+        const guideObserver = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              guideObserver.disconnect();
+              showGuide();
+            }
           },
-        })
-          .to(ripple, { amplitude: 0.64, phase: 2.4, duration: 0.25, ease: 'power2.out' })
-          .to(ripple, { amplitude: 0.36, phase: 5.4, duration: 0.65, ease: 'power1.out' })
-          .to(ripple, { amplitude: 0, phase: 6.4, duration: 0.3, ease: 'sine.inOut' });
-      };
-
-      const stopRipple = () => {
-        rippleTween?.kill();
-        rippleTween = undefined;
-        ripple.amplitude = 0;
-        ripple.phase = 0;
-        ripple.angle = 0;
-      };
-
-      // The intro tween covers the first 130% of the hero. Its scroll progress
-      // is the same source that moves the wordmark; contact geometry decides
-      // exactly when the surface builds and lets go.
-      const guideProgress = () => {
-        const end = window.innerHeight * INTRO_SCROLL;
-        return end > 0 ? gsap.utils.clamp(0, 1, window.scrollY / end) : 0;
-      };
-
-      const paintMembrane = () => {
-        if (!membrane || !membraneClip) return;
-        const anchor = circleBounds();
-        if (!anchor) return;
-
-        const box = textBox();
-        const contact = measureMembraneContact(
-          {
-            left: box.left,
-            top: box.top,
-            right: box.right,
-            bottom: box.bottom,
-          },
-          { x: anchor.x, y: anchor.y, radius: anchor.radius },
+          { threshold: 0.45 },
         );
 
-        const outside = contact.clearance > 0.02;
-        if (!hasMeasured) {
-          hasMeasured = true;
-          wasOutside = outside;
-        }
-        if (outside && !wasOutside) {
-          wasOutside = true;
-          startRipple(contact.angle);
-        } else if (!outside && contact.clearance < -0.02 && wasOutside) {
-          wasOutside = false;
-          startRipple(contact.angle);
-        }
-
-        const motion = membraneMotion(contact, guideProgress(), ripple);
-        const shape = buildMembraneShape(motion, 144);
-
-        if (shape.clip !== lastMembraneClip) {
-          lastMembraneClip = shape.clip;
-          membraneClip.setAttribute('d', shape.clip);
-        }
-      };
-
-      const resetMembrane = () => {
-        const rest = buildMembraneShape(null, 144);
-        membraneClip?.setAttribute('d', rest.clip);
-        lastMembraneClip = rest.clip;
-      };
-
-      const bubbleTrigger = ScrollTrigger.create({
-        trigger: hero,
-        start: 'top top',
-        end: () => ScrollTrigger.maxScroll(window),
-        invalidateOnRefresh: true,
-        onUpdate: paintMembrane,
-        onRefresh: () => {
-          paintMembrane();
-        },
-      });
-
-      // A short beat, not the old 1.5-screen pin: keep the glass on screen just
-      // long enough for the crossing and the first ripple to read.
-      const heroHoldTrigger = ScrollTrigger.create({
-        trigger: hero,
-        start: 'top top',
-        end: () => `+=${window.innerHeight * HERO_HOLD}`,
-        pin: true,
-        pinSpacing: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-      });
-
-      // 1. Shrink out of the hero and settle into the left gutter. The hero
-      //    flows normally after the short hold; the post-release ripple runs
-      //    on its own clock below.
-      const intro = gsap.fromTo([heroH1, upH1],
-        {
-          x: () => heroAnchor().left,
-          y: () => heroAnchor().top,
-          scale: 1,
-        },
-        {
-          x: () => gutterTargets().left,
-          y: () => gutterTargets().y,
-          scale: scaleFor,
-          ease: INTRO_EASE,
-          immediateRender: true,
-          onUpdate: paintMembrane,
-          scrollTrigger: {
-            trigger: page,
-            start: 'top top',
-            end: () => `+=${window.innerHeight * INTRO_SCROLL}`,
-            scrub: INTRO_SCRUB,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              atHero = self.progress < 0.04;
-              syncPointer();
-            },
-            onLeaveBack: () => {
-              atHero = true;
-              syncPointer();
-            },
-            onLeave: () => {
-              atHero = false;
-              syncPointer();
-            },
-          },
-        },
-      );
-
-      // 2. At the very bottom, lift the rio to the top edge as a "back to hero" control.
-      //    Runs on the shell so it composes with the hero tween's y instead of fighting it.
-      gsap.fromTo(shell,
-        { y: 0 },
-        {
-          y: () => topY() - gutterTargets().y,
-          ease: 'power2.inOut',
-          immediateRender: false,
-          scrollTrigger: {
-            start: () => ScrollTrigger.maxScroll(window) - window.innerHeight * 0.18,
-            end: () => ScrollTrigger.maxScroll(window),
-            scrub: 1.2,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              const bottom = self.progress > 0.9;
-              if (bottom && !atBottom) wipe.play(0);
-              else if (!bottom && atBottom) wipe.reverse();
-              atBottom = bottom;
-              syncPointer();
-              paintMembrane();
-            },
-            onLeave: () => {
-              if (!atBottom) wipe.play(0);
-              atBottom = true;
-              syncPointer();
-              paintMembrane();
-            },
-            onLeaveBack: () => {
-              if (atBottom) wipe.reverse();
-              atBottom = false;
-              syncPointer();
-              paintMembrane();
-            },
-          },
-        },
-      );
-
-      // 3. Hieroglyphic scramble at the very bottom: the 3D rio decodes through
-      //    random symbols, then hard-cuts to the 3D up arrow. Playing the
-      //    timeline in reverse retraces the same glyphs back into "rio".
-      const RIO_WORD = 'rio';
-      let rioLayers: HTMLElement[] = [];
-      let rioTemplate = '';
-      let scrambleActive = false;
-      let arrowShown = false;
-      let lastScrambleStep = -1;
-      const scrambleState = { progress: 0 };
-
-      const ensureRioLayers = () => {
-        if (rioLayers.length) return rioLayers;
-        rioLayers = Array.from(heroH1.querySelectorAll<HTMLElement>('.z-layer'));
-        rioTemplate = rioLayers[0]?.innerHTML ?? '';
-        return rioLayers;
-      };
-
-      const setRioGlyphs = (word: string) => {
-        const layers = ensureRioLayers();
-        if (layers.length) {
-          const markup = `<span class="rio-letters scramble-glyphs">${word}</span>`;
-          layers.forEach((layer) => {
-            layer.innerHTML = markup;
-          });
-          return;
-        }
-        const span = heroH1.querySelector<HTMLElement>('.rio-letters');
-        if (span) span.textContent = word;
-      };
-
-      const restoreRioContent = () => {
-        const layers = ensureRioLayers();
-        if (layers.length && rioTemplate) {
-          layers.forEach((layer) => {
-            layer.innerHTML = rioTemplate;
-          });
-          return;
-        }
-        const span = heroH1.querySelector<HTMLElement>('.rio-letters');
-        if (span) span.textContent = RIO_WORD;
-      };
-
-      const restoreRio = () => {
-        restoreRioContent();
-        scrambleActive = false;
-        arrowShown = false;
-        lastScrambleStep = -1;
-        heroH1.removeAttribute('aria-hidden');
-        gsap.set(upH1, { autoAlpha: 0 });
-        gsap.set(heroH1, { autoAlpha: 1 });
-      };
-
-      const showArrow = () => {
-        if (arrowShown) return;
-        arrowShown = true;
-        gsap.set(heroH1, { autoAlpha: 0 });
-        gsap.set(upH1, { autoAlpha: 1 });
-      };
-
-      const showRio = () => {
-        if (!arrowShown) return;
-        arrowShown = false;
-        gsap.set(upH1, { autoAlpha: 0 });
-        gsap.set(heroH1, { autoAlpha: 1 });
-      };
-
-      const applyScramble = () => {
-        const progress = scrambleState.progress;
-        if (progress <= 0) {
-          if (scrambleActive || arrowShown) restoreRio();
-          return;
-        }
-
-        if (!scrambleActive) {
-          scrambleActive = true;
-          heroH1.setAttribute('aria-hidden', 'true');
-        }
-
-        if (progress >= SCRAMBLE_SHOW_ARROW) {
-          showArrow();
-          return;
-        }
-
-        showRio();
-        const step = Math.floor(progress * SCRAMBLE_STEPS) + 1;
-        if (step !== lastScrambleStep) {
-          lastScrambleStep = step;
-          setRioGlyphs(scrambleWord(step));
-        }
-      };
-
-      const wipe = gsap.timeline({ paused: true, onUpdate: applyScramble })
-        .to(scrambleState, { progress: 1, duration: 0.2, ease: 'none' });
-
-      // Re-measure the hero box before any refresh (resize, orientation, font load),
-      // then refresh so the guide's function-based x/y/scale are re-evaluated.
-      const invalidateGuide = () => {
-        syncGhost();
-        intro.invalidate();
-      };
-      const onRefreshInit = () => {
-        invalidateGuide();
-      };
-      ScrollTrigger.addEventListener('refreshInit', onRefreshInit);
-      paintMembrane();
-
-      const onResize = () => {
-        invalidateGuide();
-        ScrollTrigger.refresh();
-      };
-      window.addEventListener('resize', onResize);
-      window.addEventListener('orientationchange', onResize);
-
-      // The wordmark font can arrive after the first measurement. Re-sync the ghost
-      // hero box and guide anchors once fonts are ready so nothing shifts.
-      const refreshForFonts = () => {
-        document.fonts?.ready.then(() => {
-          if (!layer.contains(heroH1)) return;
-          syncGhost();
-          intro.invalidate();
-          ScrollTrigger.refresh();
-        });
-      };
-      refreshForFonts();
-
-      return () => {
-        window.removeEventListener('resize', onResize);
-        window.removeEventListener('orientationchange', onResize);
-        ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
-        intro.scrollTrigger?.kill();
-        bubbleTrigger.kill();
-        heroHoldTrigger.kill();
-        wipe.kill();
-        restoreRio();
-        stopRipple();
-        resetMembrane();
-        const circleJelly = hero.querySelector<HTMLElement>('[data-hero-circle-jelly]');
-        if (circleJelly) {
-          gsap.killTweensOf(circleJelly);
-          gsap.set(circleJelly, { clearProps: 'all' });
-        }
-        // Hand the wordmark back to the hero when this layout no longer applies.
-        if (layer.contains(heroH1)) {
-          gsap.set(heroH1, { clearProps: 'transform' });
-          gsap.set(shell, { clearProps: 'transform' });
-          gsap.set(upH1, { clearProps: 'transform' });
-          gsap.set(upH1, { autoAlpha: 0 });
-          ghost.remove();
-          heroMark.append(heroH1);
-        }
-        setPointer(true);
-      };
-    });
-  };
-
-  document.addEventListener('astro:page-load', initScrollRio);
-  initScrollRio();
-  document.addEventListener('astro:page-load', initHeroCircleEntrance);
-  initHeroCircleEntrance();
+        guideObserver.observe(stack);
+      } else {
+        showGuide();
+      }
+    }
+  }
 </script>
+
+<style>
+  .writing {
+    position: relative;
+    z-index: 10;
+    margin-top: 4rem;
+    padding-bottom: 1rem;
+    scroll-margin-top: 6rem;
+  }
+
+  .writing-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+
+  .writing-head .section-label {
+    font-size: 0.9375rem;
+  }
+
+  @media (min-width: 640px) {
+    .writing {
+      margin-top: 5.625rem;
+      padding-bottom: 2rem;
+    }
+
+    .writing-head {
+      margin-top: 3rem;
+    }
+  }
+
+  .more {
+    position: relative;
+    z-index: 10;
+    margin-top: 4rem;
+    padding-bottom: 1rem;
+    scroll-margin-top: 6rem;
+  }
+
+  .more-label {
+    margin-top: 2.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .more-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .more-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 36rem;
+  }
+
+  .more-prose {
+    display: flex;
+    max-width: 52ch;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 0;
+    color: var(--ink-2);
+    font-size: 1rem;
+    line-height: 1.65;
+    letter-spacing: -0.011em;
+    text-wrap: pretty;
+  }
+
+  .more-aside {
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+
+  .about-directory {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    margin-top: 4rem;
+  }
+
+  .directory-title {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .directory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .directory-entry {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .directory-entry-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .directory-label {
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+
+  .directory-period {
+    flex-shrink: 0;
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .directory-name {
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+
+  a.directory-name {
+    width: fit-content;
+    transition: color 0.2s ease;
+  }
+
+  a.directory-name:hover {
+    color: var(--accent-strong);
+  }
+
+  @media (min-width: 960px) {
+    .about-directory {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3rem;
+      margin-top: 5rem;
+    }
+  }
+
+  .more-visual {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 21.25rem;
+    margin-inline: auto;
+  }
+
+  .more-stack {
+    --fan: 24.56%;
+    --drag-x: 0px;
+
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 340 / 221;
+    border-radius: 1.25rem;
+    outline: none;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .more-stack-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 67.0588%;
+    aspect-ratio: 228 / 173;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 0.85rem;
+    background: #bfbfbf;
+    padding: 0.14rem;
+    box-shadow: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.82);
+    transform-origin: 50% 50%;
+    transition:
+      transform 0.55s var(--ease-spring),
+      opacity 0.35s ease;
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  .more-stack-card.is-top {
+    z-index: 3;
+    opacity: 1;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.14),
+      0 12px 26px -12px rgba(0, 0, 0, 0.38),
+      0 34px 60px -30px rgba(0, 0, 0, 0.48);
+    transform: translate(-50%, -50%) translateX(var(--drag-x)) rotate(0deg)
+      scale(1);
+  }
+
+  .more-stack-card.is-next,
+  .more-stack-card.is-prev {
+    z-index: 2;
+    opacity: 1;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.1),
+      0 10px 22px -10px rgba(0, 0, 0, 0.3),
+      0 26px 44px -26px rgba(0, 0, 0, 0.4);
+  }
+
+  .more-stack-card.is-next {
+    transform: translate(-50%, -50%)
+      translateX(calc(var(--drag-x) + var(--fan))) rotate(8deg) scale(0.9);
+  }
+
+  .more-stack-card.is-prev {
+    transform: translate(-50%, -50%)
+      translateX(calc(var(--drag-x) - var(--fan))) rotate(-8deg) scale(0.9);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .more-stack:hover .more-stack-card.is-top {
+      transform: translate(-50%, -50%) translateX(var(--drag-x)) rotate(0deg)
+        scale(1.006);
+    }
+
+    .more-stack:hover .more-stack-card.is-next {
+      transform: translate(-50%, -50%)
+        translateX(calc(var(--drag-x) + var(--fan) + 0.35rem))
+        rotate(10.5deg) scale(0.885);
+    }
+
+    .more-stack:hover .more-stack-card.is-prev {
+      transform: translate(-50%, -50%)
+        translateX(calc(var(--drag-x) - var(--fan) - 0.35rem))
+        rotate(-10.5deg) scale(0.885);
+    }
+  }
+
+  .more-stack.is-dragging .more-stack-card {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .more-stack-card {
+      transition: none;
+    }
+  }
+
+  .more-stack-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0.55rem;
+    background: var(--surface);
+    object-fit: cover;
+    object-position: 50% 50%;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  .more-stack.is-dragging {
+    cursor: grabbing;
+  }
+
+  .more-stack:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .more-stack-guide {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 50;
+    display: flex;
+    width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(240, 239, 234, 0.92);
+    color: var(--ink-2);
+    box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition:
+      opacity 0.3s ease,
+      visibility 0.3s;
+  }
+
+  .more-stack-guide.is-visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (min-width: 640px) {
+    .more {
+      margin-top: 5.625rem;
+      padding-bottom: 2rem;
+    }
+
+    .more-label {
+      margin-top: 3rem;
+      margin-bottom: 1.75rem;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .more-layout {
+      grid-template-columns: minmax(0, 1fr) 21.25rem;
+      align-items: start;
+      gap: 3rem;
+    }
+
+    .more-prose {
+      min-height: 8.9rem;
+    }
+
+    .more-aside {
+      margin-top: auto;
+    }
+
+    .more-visual {
+      justify-self: end;
+      margin-top: -3.4rem;
+      margin-inline: 0;
+    }
+  }
+
+
+</style>

@@ -1,0 +1,610 @@
+---
+import { site } from '../data/site';
+import Icon from './Icon.astro';
+import LogoMark from './LogoMark.astro';
+
+const path = Astro.url.pathname;
+const isHome = path === '/';
+const activeSection = path.startsWith('/work')
+  ? 'work'
+  : path.startsWith('/writing')
+    ? 'blog'
+    : isHome
+      ? 'work'
+      : null;
+
+const href = (section: 'work' | 'about' | 'blog') =>
+  isHome ? `#${section}` : `/#${section}`;
+
+const links = [
+  { id: 'work', label: 'Work' },
+  { id: 'about', label: 'About' },
+  { id: 'blog', label: 'Blog' },
+] as const;
+
+const manilaNow = new Date();
+const manilaTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Manila',
+  hour: 'numeric',
+  minute: '2-digit',
+}).format(manilaNow);
+const manilaIso = manilaNow.toISOString();
+---
+
+<header class="site-header" data-header>
+  <div class="shell header-inner">
+    <nav class="nav-shell" aria-label="Primary" data-nav>
+      <a class="brand" href="/" aria-label={`${site.name} — home`}>
+        <LogoMark size={19} />
+      </a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <div class="nav-track">
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <ul class="nav-list">
+          {links.map((link) => (
+            <li>
+              <a
+                class:list={[
+                  'nav-link',
+                  activeSection === link.id && 'is-active',
+                ]}
+                href={href(link.id)}
+                data-section={link.id}
+                aria-current={
+                  activeSection === link.id ? 'location' : undefined
+                }
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+
+    <div
+      class="header-clock"
+      data-clock
+      tabindex="0"
+      role="group"
+      aria-label={`Manila time ${manilaTime}`}
+    >
+      <Icon name="clock" size={15} class="header-clock-icon" />
+      <time class="header-clock-time" data-clock-time datetime={manilaIso}>
+        {manilaTime}
+      </time>
+      <span class="header-clock-zone">PHT</span>
+      <span class="header-clock-tip" data-clock-tip aria-hidden="true">
+        <span data-clock-diff>Local time in Manila</span>
+      </span>
+    </div>
+  </div>
+</header>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+
+  if (nav) {
+    const track = nav.querySelector<HTMLElement>('.nav-track');
+    const indicator = nav.querySelector<HTMLElement>('.nav-indicator');
+    const links = Array.from(
+      nav.querySelectorAll<HTMLAnchorElement>('.nav-link'),
+    );
+    const canHover = window.matchMedia(
+      '(hover: hover) and (pointer: fine)',
+    ).matches;
+
+    let active =
+      nav.querySelector<HTMLAnchorElement>('.nav-link.is-active') ??
+      links[0];
+
+    const place = (link: HTMLAnchorElement | null, immediate = false) => {
+      if (!link || !track || !indicator) return;
+
+      const trackBox = track.getBoundingClientRect();
+      const linkBox = link.getBoundingClientRect();
+
+      if (immediate) indicator.style.transition = 'none';
+
+      indicator.style.width = `${linkBox.width}px`;
+      indicator.style.transform = `translateX(${linkBox.left - trackBox.left}px)`;
+      indicator.style.opacity = '1';
+
+      if (immediate) {
+        indicator.getBoundingClientRect();
+        requestAnimationFrame(() => {
+          indicator.style.transition = '';
+        });
+      }
+    };
+
+    const setActive = (link: HTMLAnchorElement) => {
+      active = link;
+      links.forEach((item) => {
+        const isActive = item === link;
+        item.classList.toggle('is-active', isActive);
+        if (isActive) item.setAttribute('aria-current', 'location');
+        else item.removeAttribute('aria-current');
+      });
+      place(link);
+    };
+
+    place(active, true);
+
+    document.fonts?.ready.then(() => place(active, true));
+
+    links.forEach((link) => {
+      link.addEventListener('pointerenter', () => {
+        if (canHover) place(link);
+      });
+      link.addEventListener('focus', () => place(link));
+    });
+
+    track?.addEventListener('pointerleave', () => place(active));
+
+    const sectionIds = ['work', 'about', 'blog'];
+    const sections = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+
+    if (sections.length) {
+      const bySection = new Map(
+        links.map((link) => [link.dataset.section, link]),
+      );
+      let queued = false;
+
+      const updateActiveSection = () => {
+        queued = false;
+        const marker = window.scrollY + window.innerHeight * 0.5;
+        let current = sections[0];
+
+        for (const section of sections) {
+          const top = section.getBoundingClientRect().top + window.scrollY;
+          if (top <= marker) current = section;
+        }
+
+        if (
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 8
+        ) {
+          current = sections[sections.length - 1];
+        }
+
+        const next = bySection.get(current.id);
+        if (next && next !== active) setActive(next);
+      };
+
+      const onScroll = () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(updateActiveSection);
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', () => place(active, true));
+      updateActiveSection();
+    }
+
+    let cancelScroll = () => {};
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    );
+
+    links.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const href = link.getAttribute('href');
+
+        if (!href || !href.startsWith('#') || href.length < 2) return;
+        if (reduceMotion.matches) return;
+
+        const target = document.querySelector<HTMLElement>(href);
+        if (!target) return;
+
+        event.preventDefault();
+        cancelScroll();
+
+        const start = window.scrollY;
+        const max =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const end = Math.min(
+          max,
+          Math.max(0, target.getBoundingClientRect().top + start - 96),
+        );
+        const distance = end - start;
+
+        if (Math.abs(distance) < 1) return;
+
+        const duration = Math.min(
+          1200,
+          Math.max(600, Math.abs(distance) * 1.15),
+        );
+        const started = performance.now();
+        const root = document.documentElement;
+        const previousBehavior = root.style.scrollBehavior;
+        let frame = 0;
+
+        root.style.scrollBehavior = 'auto';
+
+        const cleanup = () => {
+          root.style.scrollBehavior = previousBehavior;
+          window.removeEventListener('wheel', stop);
+          window.removeEventListener('touchstart', stop);
+          window.removeEventListener('keydown', stop);
+        };
+
+        const stop = () => {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          cleanup();
+          cancelScroll = () => {};
+        };
+
+        const step = (now: number) => {
+          const progress = Math.min(1, (now - started) / duration);
+          const eased =
+            progress < 0.5
+              ? 4 * progress * progress * progress
+              : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+          window.scrollTo(0, start + distance * eased);
+
+          if (progress < 1) {
+            frame = requestAnimationFrame(step);
+            return;
+          }
+
+          window.history.replaceState(null, '', href);
+          stop();
+        };
+
+        cancelScroll = stop;
+        window.addEventListener('wheel', stop, { passive: true });
+        window.addEventListener('touchstart', stop, { passive: true });
+        window.addEventListener('keydown', stop);
+        frame = requestAnimationFrame(step);
+      });
+    });
+  }
+
+  const clock = document.querySelector<HTMLElement>('[data-clock]');
+
+  if (clock) {
+    const timeEl = clock.querySelector<HTMLTimeElement>('[data-clock-time]');
+    const diffEl = clock.querySelector<HTMLElement>('[data-clock-diff]');
+
+    if (timeEl && diffEl) {
+      const timeZone = 'Asia/Manila';
+      const timeFormat = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      const offsetFormat = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+
+      const manilaOffset = () => {
+        const now = new Date();
+        const parts = offsetFormat.formatToParts(now);
+        const value = (type: string) =>
+          Number(parts.find((part) => part.type === type)?.value ?? 0);
+        const wallClock = Date.UTC(
+          value('year'),
+          value('month') - 1,
+          value('day'),
+          value('hour'),
+          value('minute'),
+          value('second'),
+        );
+
+        return Math.round((wallClock - now.getTime()) / 60000);
+      };
+
+      const differenceLabel = () => {
+        const localOffset = -new Date().getTimezoneOffset();
+        const difference = manilaOffset() - localOffset;
+        const absolute = Math.abs(difference);
+
+        if (absolute === 0) return 'Same time as you.';
+
+        const hours = Math.floor(absolute / 60);
+        const minutes = absolute % 60;
+        const pieces: string[] = [];
+
+        if (hours) pieces.push(`${hours} hour${hours === 1 ? '' : 's'}`);
+        if (minutes) {
+          pieces.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
+        }
+
+        return `${pieces.join(' ')} ${
+          difference > 0 ? 'ahead of' : 'behind'
+        } you.`;
+      };
+
+      const renderClock = () => {
+        const now = new Date();
+        const time = timeFormat.format(now);
+        const difference = differenceLabel();
+
+        timeEl.textContent = time;
+        timeEl.dateTime = now.toISOString();
+        diffEl.textContent = difference;
+        clock.setAttribute('aria-label', `Manila time ${time}. ${difference}`);
+      };
+
+      let timer = 0;
+
+      const schedule = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(
+          () => {
+            renderClock();
+            schedule();
+          },
+          60_000 - (Date.now() % 60_000) + 100,
+        );
+      };
+
+      renderClock();
+      schedule();
+
+      clock.addEventListener('pointerenter', renderClock);
+      clock.addEventListener('focus', renderClock);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          renderClock();
+          schedule();
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding-top: var(--header-offset);
+    pointer-events: none;
+    isolation: isolate;
+  }
+
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -16px;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      var(--page-bg) 0%,
+      var(--page-bg) 80%,
+      rgba(250, 250, 250, 0.92) 90%,
+      rgba(250, 250, 250, 0) 100%
+    );
+    pointer-events: none;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    pointer-events: auto;
+  }
+
+  .nav-shell {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-left: -2px;
+    padding: 2px;
+    border-radius: 10px;
+  }
+
+  .brand {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    color: var(--ink);
+    transition:
+      background-color 0.2s ease,
+      rotate 0.4s var(--ease-spring);
+  }
+
+  .brand:hover {
+    background: var(--surface);
+    rotate: 12deg;
+  }
+
+  .nav-divider {
+    width: 1px;
+    height: 16px;
+    margin-inline: 6px;
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  .nav-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 32px;
+    width: 0;
+    border-radius: var(--radius);
+    background: var(--accent-wash);
+    opacity: 0;
+    transition:
+      transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease;
+  }
+
+  .nav-list {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    border-radius: var(--radius);
+    padding-inline: 12px;
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    transition: color 0.2s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--accent-strong);
+  }
+
+  .nav-link.is-active {
+    color: var(--accent-strong);
+    background: var(--accent-wash);
+  }
+
+  :global(html.js) .nav-link.is-active {
+    background: transparent;
+  }
+
+  .header-clock {
+    position: relative;
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    gap: 7px;
+    margin-right: -10px;
+    border-radius: var(--radius);
+    padding-inline: 10px;
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .header-clock:hover,
+  .header-clock:focus-visible {
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .header-clock:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  :global(.header-clock-icon) {
+    flex-shrink: 0;
+    color: var(--orange-strong);
+    transition: color 0.2s ease;
+  }
+
+  .header-clock:hover :global(.header-clock-icon),
+  .header-clock:focus-visible :global(.header-clock-icon) {
+    color: var(--orange);
+  }
+
+  .header-clock-time {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .header-clock-zone {
+    color: var(--ink-3);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .header-clock-tip {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 45;
+    width: max-content;
+    max-width: min(250px, calc(100vw - var(--gutter) * 2));
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--dark);
+    color: #fafafa;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: -0.005em;
+    text-align: left;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.12),
+      0 14px 30px -12px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-3px);
+    pointer-events: none;
+    transition:
+      opacity 0.16s ease,
+      transform 0.2s var(--ease-out),
+      visibility 0.16s;
+  }
+
+  .header-clock:hover .header-clock-tip,
+  .header-clock:focus-visible .header-clock-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 480px) {
+    .header-clock {
+      margin-right: -8px;
+      padding-inline: 8px;
+      gap: 6px;
+    }
+
+    .header-clock-icon,
+    .header-clock-zone {
+      display: none;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .brand,
+    .nav-divider {
+      display: none;
+    }
+
+    .nav-link {
+      padding-inline: 10px;
+    }
+  }
+</style>

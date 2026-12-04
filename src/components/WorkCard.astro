@@ -1,0 +1,260 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  priority?: boolean;
+  modalId?: string;
+}
+
+const { project, priority = false, modalId } = Astro.props;
+const { data } = project;
+const href = `/work/${project.id}`;
+const label = `${data.title}. ${data.summary}${data.isNew ? ' New' : ''}`;
+---
+
+<li class="work-item reveal">
+  <a
+    class="work-link"
+    href={href}
+    aria-label={label}
+    aria-haspopup={modalId ? 'dialog' : undefined}
+    data-cursor
+    data-project-open={modalId}
+  >
+    <div class="work-media">
+      {data.preview ? (
+        <video
+          class="work-preview"
+          data-work-preview
+          data-src={data.preview.src}
+          poster={data.preview.poster}
+          width="1280"
+          height="720"
+          muted
+          loop
+          playsinline
+          preload="none"
+          aria-hidden="true"
+          draggable="false"
+        />
+      ) : (
+        <img
+          src={data.cover}
+          alt={data.coverAlt}
+          width="1600"
+          height="930"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchpriority={priority ? 'high' : 'auto'}
+          decoding="async"
+        />
+      )}
+    </div>
+
+    <div class="work-meta">
+      <h3 class="work-title">
+        {data.title}
+        {data.isNew && <span class="work-badge">New</span>}
+      </h3>
+      <span class="work-arrow" aria-hidden="true">
+        <Icon name="arrow-up-right" size={16} />
+      </span>
+    </div>
+  </a>
+</li>
+
+<style>
+  .work-item {
+    min-width: 0;
+  }
+
+  .work-link {
+    display: block;
+    border-radius: 1rem;
+  }
+
+  .work-link:focus-visible {
+    border-radius: 1rem;
+    outline-offset: 4px;
+  }
+
+  @media (pointer: fine) {
+    :global(html.js) .work-link {
+      cursor: none;
+    }
+  }
+
+  .work-media {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--surface);
+    aspect-ratio: 31 / 18;
+    box-shadow: 0 18px 36px -30px rgba(0, 0, 0, 0.32);
+  }
+
+  .work-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    pointer-events: none;
+    transition: box-shadow 0.25s ease;
+  }
+
+  .work-link:hover .work-media::after,
+  .work-link:focus-visible .work-media::after {
+    box-shadow: inset 0 0 0 1px rgba(0, 111, 215, 0.28);
+  }
+
+  .work-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    transition: filter 0.22s ease;
+  }
+
+  .work-preview {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  .work-meta {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 2px 0;
+  }
+
+  .work-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+
+  .work-link:hover .work-title,
+  .work-link:focus-visible .work-title {
+    color: var(--accent-strong);
+  }
+
+  .work-badge {
+    display: inline-flex;
+    height: 20px;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-wash);
+    padding-inline: 6px;
+    color: var(--accent-strong);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.005em;
+    vertical-align: middle;
+    translate: 0 -1px;
+  }
+
+  .work-arrow {
+    display: flex;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-3);
+    transition:
+      color 0.2s ease,
+      transform 0.25s var(--ease-out);
+  }
+
+  .work-link:hover .work-arrow,
+  .work-link:focus-visible .work-arrow {
+    color: var(--accent-strong);
+    transform: translate(2px, -2px);
+  }
+</style>
+<script>
+  const previews = Array.from(
+    document.querySelectorAll<HTMLVideoElement>('[data-work-preview]'),
+  );
+
+  if (previews.length) {
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    );
+    const visible = new Set<HTMLVideoElement>();
+    let modalOpen = false;
+
+    const play = (video: HTMLVideoElement) => {
+      if (reduceMotion.matches) return;
+
+      if (!video.src) {
+        const src = video.dataset.src;
+        if (!src) return;
+        video.src = src;
+        video.load();
+      }
+
+      const attempt = video.play();
+      if (attempt) attempt.catch(() => {});
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target as HTMLVideoElement;
+
+          if (entry.isIntersecting) {
+            visible.add(video);
+            if (!modalOpen) play(video);
+          } else {
+            visible.delete(video);
+            video.pause();
+          }
+        });
+      },
+      { threshold: 0.4 },
+    );
+
+    previews.forEach((video) => observer.observe(video));
+
+    document.addEventListener('project-modal-opened', () => {
+      modalOpen = true;
+      previews.forEach((video) => video.pause());
+    });
+
+    document.addEventListener('project-modal-closed', () => {
+      modalOpen = false;
+      visible.forEach((video) => play(video));
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        previews.forEach((video) => video.pause());
+      } else if (!modalOpen) {
+        visible.forEach((video) => play(video));
+      }
+    });
+  }
+</script>

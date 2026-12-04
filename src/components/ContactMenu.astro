@@ -1,0 +1,282 @@
+---
+import { site } from '../data/site';
+import Icon from './Icon.astro';
+---
+
+<div class="contact" data-contact>
+  <a
+    class="btn btn--dark contact-trigger"
+    href={`mailto:${site.email}`}
+    aria-expanded="false"
+    aria-controls="contact-panel"
+    data-contact-trigger
+  >
+    <Icon name="send" size={15} />
+    <span>Get in touch</span>
+  </a>
+
+  <div
+    id="contact-panel"
+    class="contact-panel"
+    role="group"
+    aria-label="Contact details"
+    tabindex="-1"
+    data-contact-panel
+    hidden
+  >
+    <div class="contact-head">
+      <span class="contact-eyebrow">Get in touch</span>
+      <button
+        class="contact-close"
+        type="button"
+        aria-label="Close contact details"
+        data-contact-close
+      >
+        <Icon name="close" size={14} />
+      </button>
+    </div>
+
+    <a class="contact-row" href={`mailto:${site.email}`}>
+      <span class="contact-row-text">
+        <span class="contact-label">Email</span>
+        <span class="contact-value">{site.email}</span>
+      </span>
+      <span class="contact-row-icon">
+        <Icon name="arrow-up-right" size={15} />
+      </span>
+    </a>
+
+    {site.socials.map((social) => (
+      <a
+        class="contact-row"
+        href={social.href}
+        target="_blank"
+        rel="me noopener noreferrer"
+      >
+        <span class="contact-row-text">
+          <span class="contact-label">{social.label}</span>
+          <span class="contact-value">{social.handle}</span>
+        </span>
+        <span class="contact-row-icon">
+          <Icon name="arrow-up-right" size={15} />
+        </span>
+      </a>
+    ))}
+  </div>
+</div>
+
+<script>
+  const contact = document.querySelector<HTMLElement>('[data-contact]');
+  const trigger = contact?.querySelector<HTMLAnchorElement>(
+    '[data-contact-trigger]',
+  );
+  const panel = contact?.querySelector<HTMLElement>('[data-contact-panel]');
+  const closeButton =
+    contact?.querySelector<HTMLButtonElement>('[data-contact-close]');
+
+  if (contact && trigger && panel && closeButton) {
+    let isOpen = false;
+    let hideTimer = 0;
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && !contact.contains(target)) close(false);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close(true);
+      }
+    };
+
+    const open = () => {
+      window.clearTimeout(hideTimer);
+      isOpen = true;
+      trigger.setAttribute('aria-expanded', 'true');
+      panel.hidden = false;
+      panel.focus({ preventScroll: true });
+
+      requestAnimationFrame(() => {
+        panel.classList.add('is-open');
+      });
+
+      document.addEventListener('pointerdown', onPointerDown, true);
+      document.addEventListener('keydown', onKeyDown);
+    };
+
+    const close = (restoreFocus: boolean) => {
+      if (!isOpen) return;
+      isOpen = false;
+      trigger.setAttribute('aria-expanded', 'false');
+      panel.classList.remove('is-open');
+
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+
+      if (restoreFocus) trigger.focus({ preventScroll: true });
+
+      hideTimer = window.setTimeout(() => {
+        if (!isOpen) panel.hidden = true;
+      }, 180);
+    };
+
+    trigger.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (isOpen) close(true);
+      else open();
+    });
+
+    closeButton.addEventListener('click', () => close(true));
+  }
+</script>
+
+<style>
+  .contact {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  :global(.contact-trigger svg) {
+    color: #fff;
+  }
+
+  .contact-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 45;
+    width: min(300px, calc(100vw - var(--gutter) * 2));
+    padding: 6px;
+    border-radius: var(--radius);
+    background: var(--dark);
+    color: #fafafa;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.12),
+      0 18px 40px -12px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    transform: translateY(-5px) scale(0.985);
+    transform-origin: top left;
+    transition:
+      opacity 0.18s ease-out,
+      transform 0.22s var(--ease-out);
+  }
+
+  .contact-panel:focus {
+    outline: none;
+  }
+
+  .contact-panel.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .contact-head {
+    display: flex;
+    height: 36px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px 0 8px;
+  }
+
+  .contact-eyebrow {
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  .contact-close {
+    display: flex;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    color: rgba(255, 255, 255, 0.6);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .contact-close:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+
+  .contact-row {
+    display: flex;
+    min-height: 54px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: 5px;
+    padding: 8px;
+    transition: background-color 0.15s ease;
+  }
+
+  .contact-row:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .contact-row:focus-visible {
+    outline: 2px solid #fafafa;
+    outline-offset: -2px;
+  }
+
+  .contact-row-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .contact-label {
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  .contact-value {
+    overflow: hidden;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .contact-row-icon {
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.65);
+    transition:
+      color 0.15s ease,
+      transform 0.2s var(--ease-out);
+  }
+
+  .contact-row:nth-of-type(1) .contact-row-icon {
+    color: #ff9b52;
+  }
+
+  .contact-row:nth-of-type(2) .contact-row-icon {
+    color: #4b9fff;
+  }
+
+  .contact-row:nth-of-type(3) .contact-row-icon {
+    color: #4fd095;
+  }
+
+  .contact-row:hover .contact-row-icon {
+    color: #fff;
+    transform: translate(1px, -1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact-panel {
+      transition: none;
+    }
+  }
+</style>
