@@ -94,12 +94,15 @@ const manilaIso = manilaNow.toISOString();
       '(hover: hover) and (pointer: fine)',
     ).matches;
 
-    let active =
-      nav.querySelector<HTMLAnchorElement>('.nav-link.is-active') ??
-      links[0];
+    let active = nav.querySelector<HTMLAnchorElement>('.nav-link.is-active');
 
     const place = (link: HTMLAnchorElement | null, immediate = false) => {
-      if (!link || !track || !indicator) return;
+      if (!track || !indicator) return;
+
+      if (!link) {
+        indicator.style.opacity = '0';
+        return;
+      }
 
       const trackBox = track.getBoundingClientRect();
       const linkBox = link.getBoundingClientRect();

@@ -1,0 +1,249 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RevealScript from '../components/RevealScript.astro';
+
+type LabProject =
+  | { kind: 'image'; title: string; image: string; alt: string }
+  | { kind: 'placeholder'; title: string; variant: 'scan' | 'orbit' | 'grid' };
+
+const labProjects: LabProject[] = [
+  {
+    kind: 'image',
+    title: 'Jobber',
+    image: '/images/projects/jobber.webp',
+    alt: 'Jobber opportunity board with remote job cards ranked by score.',
+  },
+  { kind: 'placeholder', title: 'Placeholder 01', variant: 'scan' },
+  { kind: 'placeholder', title: 'Placeholder 02', variant: 'orbit' },
+  { kind: 'placeholder', title: 'Placeholder 03', variant: 'grid' },
+];
+---
+
+<BaseLayout
+  title="The Lab — Rio Espinosa"
+  description="The Lab: side projects and experiments by Rio Espinosa, from browser automation and OCR to whatever is running next."
+>
+  <main id="main-content" class="shell page lab-page">
+    <header class="lab-head">
+      <p class="section-label">The Lab</p>
+      <h1 class="lab-page-title">Side projects and experiments.</h1>
+      <p class="lab-intro">
+        A running shelf of things I build for fun: agents, automation, OCR, and
+        whatever I am testing next.
+      </p>
+    </header>
+
+    <ul class="lab-grid" aria-label="The Lab projects">
+      {labProjects.map((project) => (
+        <li class="lab-card reveal">
+          {project.kind === 'image' ? (
+            <div class="lab-media lab-media--image">
+              <img
+                src={project.image}
+                alt={project.alt}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          ) : (
+            <div
+              class:list={['lab-media', `lab-media--${project.variant}`]}
+              aria-hidden="true"
+            />
+          )}
+          <h2 class="lab-card-title">{project.title}</h2>
+        </li>
+      ))}
+    </ul>
+
+    <RevealScript />
+  </main>
+</BaseLayout>
+
+<style>
+  .lab-head {
+    max-width: none;
+  }
+
+  .lab-page-title {
+    margin-top: 0.9rem;
+    font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+
+  .lab-intro {
+    max-width: 54ch;
+    margin-top: 1.25rem;
+    color: var(--ink-2);
+    font-size: clamp(1.0625rem, 2.2vw, 1.25rem);
+    line-height: 1.5;
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+  }
+
+  .lab-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.75rem, 2.4vw, 1.5rem);
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+
+  .lab-card {
+    min-width: 0;
+  }
+
+  .lab-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: clamp(0.9rem, 2vw, 1.25rem);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+  }
+
+  .lab-media--image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: lab-drift 18s ease-in-out infinite alternate;
+  }
+
+  .lab-media--scan {
+    background: #f4f2ec;
+  }
+
+  .lab-media--scan::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      rgba(20, 20, 20, 0.14) 1px,
+      transparent 1px
+    );
+    background-size: 18px 18px;
+    opacity: 0.6;
+  }
+
+  .lab-media--scan::after {
+    content: '';
+    position: absolute;
+    right: 8%;
+    left: 8%;
+    top: 14%;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--accent),
+      transparent
+    );
+    box-shadow: 0 0 20px rgba(0, 111, 215, 0.5);
+    animation: lab-scan 4s ease-in-out infinite alternate;
+  }
+
+  .lab-media--orbit {
+    background: radial-gradient(circle at 50% 45%, #242424 0, #101010 70%);
+  }
+
+  .lab-media--orbit::before {
+    content: '';
+    position: absolute;
+    inset: 18%;
+    border: 1px dashed rgba(255, 255, 255, 0.28);
+    border-radius: 50%;
+    animation: lab-spin 18s linear infinite;
+  }
+
+  .lab-media--orbit::after {
+    content: '';
+    position: absolute;
+    top: 18%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--peach-2);
+    box-shadow: 0 0 18px var(--peach-2);
+    transform: translate(-50%, -50%);
+  }
+
+  .lab-media--grid {
+    background-color: #ece9e1;
+    background-image:
+      linear-gradient(rgba(20, 20, 20, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(20, 20, 20, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    animation: lab-grid 10s linear infinite;
+  }
+
+  .lab-card-title {
+    overflow: hidden;
+    margin-top: 0.7rem;
+    color: var(--ink);
+    font-size: clamp(0.9375rem, 1.8vw, 1.0625rem);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @keyframes lab-drift {
+    from {
+      transform: scale(1.02) translate3d(0, 0, 0);
+    }
+    to {
+      transform: scale(1.06) translate3d(-1.2%, -1%, 0);
+    }
+  }
+
+  @keyframes lab-scan {
+    from {
+      top: 14%;
+      opacity: 0.35;
+    }
+    to {
+      top: 84%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes lab-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes lab-grid {
+    from {
+      background-position:
+        0 0,
+        0 0;
+    }
+    to {
+      background-position:
+        28px 28px,
+        28px 28px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .lab-page-title {
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lab-media,
+    .lab-media::before,
+    .lab-media::after,
+    .lab-media img {
+      animation: none !important;
+    }
+  }
+</style>

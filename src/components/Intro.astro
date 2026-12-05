@@ -1,6 +1,7 @@
 ---
 import { site } from '../data/site';
 import ContactMenu from './ContactMenu.astro';
+import Icon from './Icon.astro';
 import SkillIcon from './SkillIcon.astro';
 import type { SkillIconName } from './SkillIcon.astro';
 
@@ -98,6 +99,10 @@ const companies = [
 
     <div class="intro-footer enter" style="--enter-delay: 180ms">
       <ContactMenu />
+      <a class="btn btn--soft" href="/lab">
+        <Icon name="flask-conical" size={15} />
+        <span>The Lab</span>
+      </a>
     </div>
 
     <ul class="company-strip" aria-label="Companies I've worked with">
